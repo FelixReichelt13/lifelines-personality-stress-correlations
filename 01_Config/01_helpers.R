@@ -22,12 +22,13 @@ inverse_normal <- function(x) {
 
 # to_factor()
 # ASReml treats numeric IDs as covariates and factors as grouping vars (pedigree,
-# household, sex). Converts listed data.table columns to factor in place; missing
-# names are skipped quietly.
+# household, sex). Converts listed data.table columns to factor in place, but
+# all requested columns must be present.
 
 to_factor <- function(dt, cols) {
   for (col in cols) dt[, (col) := factor(get(col))]
   dt
+
 }
 
 
