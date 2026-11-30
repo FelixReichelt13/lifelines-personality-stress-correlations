@@ -27,20 +27,16 @@
 ####            - baseline_int  : analysis dataset (INT scale, used in 06)
 ####            - family_data   : pedigree + household join (used in 03-05)
 ####
-#### Personality scoring (consumed from the upstream Lifelines NEO release;
-#### see the Lifelines NEO wiki and Schweren 2019 UGLI scoring script):
-####   - Neuroticism      = NEO-PI-R 48-item six-facet domain sum
-####                        (range 48-240); built as the sum of the six
-####                        facet `_SUM3` scores with >= 5 / 8 valid items
-####                        per facet.
-####   - Extraversion / Conscientiousness = NEO-FFI domain SUM3
-####                        (range 12-60); E uses 11 administered items
-####                        rescaled to a 12-item-equivalent via the
-####                        Lifelines rule SUM3 = round((SUM2/NVALID)*12);
-####                        C uses 12 items administered.
-#### All personality variables are z-standardised before variance
-#### decomposition (scripts 03, 05), so the raw-scale asymmetry does not
-#### affect estimates.
+#### Personality scoring for this replication:
+####   - Neuroticism, Extraversion and Conscientiousness are each
+####     12-item NEO-FFI domain scores, with range 12 to 60.
+####   - The personality input supplies these scores under the columns
+####     Neuroticism, Extraversion and Conscientiousness.
+####   - For NEO-FFI SUM3 scores, the domain item count k is 12:
+####     SUM3 = round((SUM2 / NVALID) * 12), using the applicable
+####     scoring and missingness rules for the input release.
+#### See the Lifelines NEO wiki and the scoring documentation for the
+#### personality input used in this replication.
 ####
 #### Pitfalls:
 ####   - Pedigree IDs must be character / factor, never integer.
