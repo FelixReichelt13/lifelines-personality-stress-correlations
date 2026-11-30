@@ -38,7 +38,6 @@
 #### 2026-07-15  v1.0  Initial release
 #### =========================================================================
 
-
 ## Required libraries -----------------------------------------------------
 ##
 ## Loaded centrally by `01_setup.R`. This script does not call `lavaan`
@@ -88,5 +87,5 @@
       se          = c(NA,    0.011, 0.013, 0.011, NA,    0.010, 0.011, 0.010),
       residual_var = c(1.373, 0.724, 0.708, 0.881, 1.452, 0.781, 0.770, 0.945),
       stringsAsFactors = FALSE)
-    save_table(factor_loadings, "table_S6_lte_ldi_factor_loadings")
+    save_table(factor_loadings, "aux_lte_ldi_factor_loadings")
     message("Step 11 complete. Cross-wave correlations and factor", " loadings written to ", OUT_TABLES)
