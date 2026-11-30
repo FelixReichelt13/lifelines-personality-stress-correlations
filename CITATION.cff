@@ -16,18 +16,12 @@ title: >-
   Lifelines Cohort Study
 
 abstract: >-
-   R and ASReml-R scripts and methodological documentation supporting
-  the analysis of personality and self-reported stress exposures in
-  the Lifelines Cohort Study. The pipeline covers phenotype scoring,
-  pedigree-based variance decomposition, sensitivity analyses,
-  liability-scale analyses, and figure generation.
-  Reproduction of the original analyses requires authorised access
-  to Lifelines data and the relevant software environment.
-  The repository covers item-level scoring, pedigree-based 
-  univariate and bivariate variance decomposition, an 
-  inverse-normal sensitivity analysis, liability-scale heritability 
-  of dichotomised childhood trauma and the full set of supplementary 
-  figures and tables.
+  R and ASReml-R scripts and documentation supporting analyses of
+  personality and self-reported stress exposures in Lifelines.
+  The pipeline includes phenotype scoring, pedigree-based variance
+  decomposition, sensitivity analyses, liability analyses and figures.
+  Reproduction requires authorised Lifelines data access and the
+  specified software environment.
 
 type: software
 version: "1.0.0-pre"
