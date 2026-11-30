@@ -44,9 +44,9 @@ RAW_MENTAL_FILE   <- file.path(DATA_DIR, "raw", "Mental_Health_items.csv")
 # output folders
 
 OUT_TABLES  <- file.path(OUTPUT_DIR, "tables")
-save_figureURES <- file.path(OUTPUT_DIR, "figures")
+OUT_FIGURES  <- file.path(OUTPUT_DIR, "figures")
 
-for (d in c(OUTPUT_DIR, OUT_TABLES, save_figureURES)) {
+for (d in c(OUTPUT_DIR, OUT_TABLES, OUT_FIGURES)) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
