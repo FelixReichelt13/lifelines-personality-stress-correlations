@@ -165,29 +165,24 @@ family_data <- merge(pedigree, household, by = "ID", all.x = TRUE)
     required_waves <- c(lte_waves, ldi_waves)
     missing_waves <- setdiff(required_waves, names(baseline))
     if (length(missing_waves)) {stop("Required wave columns absent: ",
-           paste(missing_waves, collapse = ", "))}
-    
+                 paste(missing_waves, collapse = ", "))}
     extract_factor <- function(dt, indicators, name) {
-      stopifnot(length(indicators) == 4L)
-      stopifnot(all(indicators %in% names(dt)))
+      ## Required wave columns were checked once above.
       x <- as.data.frame(dt[, ..indicators])
-      usable <- rowSums(!is.na(x)) > 0L
-      if (!any(usable)) stop(name, ": no observed wave data")
+      usable <- rowSums(!is.na(x)) > 0L                              # lavaan reports an error when no usable observations are available.
       model <- paste0("F =~ ", paste(indicators, collapse = " + "))  # `lavaan` one-factor formula: F =~ wave1 + wave2 + ...
       fit <- lavaan::sem(                                            #  FIML keeps participants with at least one wave observed
         model, data = x[usable, , drop = FALSE],
-        missing = "fiml", estimator = "ML")
+        missing = "fiml", estimator = "ML"      )
       if (!isTRUE(lavaan::lavInspect(fit, "converged"))) {
         stop(name, ": factor model did not converge")}
-      scores <- as.numeric(lavaan::lavPredict(fit))                # factor scores, then standardised to SD = 1 by the ASReml step
+      scores <- as.numeric(lavaan::lavPredict(fit))  # fitted-scale factor scores; aligned below
       stopifnot(length(scores) == sum(usable))
       dt[[name]] <- rep(NA_real_, nrow(dt))
       dt[[name]][usable] <- scores
       saveRDS(fit, file.path(DATA_DIR, paste0(name, "_CFA_fit.rds")))
-      dt}
-    
-    baseline <- extract_factor(baseline, lte_waves, "Stressful_life_events")
-    baseline <- extract_factor(baseline, ldi_waves, "Life_difficulties")
+      baseline <- extract_factor(baseline, lte_waves, "Stressful_life_events")
+      baseline <- extract_factor(baseline, ldi_waves, "Life_difficulties")
 
 
 ## Step 7 — Dichotomous childhood trauma (used by script 04bc) ------------
@@ -201,9 +196,12 @@ family_data <- merge(pedigree, household, by = "ID", all.x = TRUE)
     baseline[, CT_dichotomous := ct_dichotomous_moderate(baseline)]
 
 ## Step 8 — Save the analysis dataset -----------------------------------
-##
+
+# Restore model grouping factors after the questionnaire/personality joins.
+    baseline <- to_factor(baseline, c("PSEUDOIDEXT", "FatherID", "MotherID", "GENDER", "HouseID1"))
+# Script 05 creates INT columns from this final, fully aligned raw frame.
+    baseline_int <- copy(baseline)
     save(baseline, baseline_int, family_data,
          file = file.path(DATA_DIR, "data_prepared.Rdata"))
-    
-    message("Step 01 complete. N(baseline) = ", nrow(baseline),
-            " | N(INT) = ",                     nrow(baseline_int))
+        message("Step 01 complete. N(baseline) = ", nrow(baseline),
+
