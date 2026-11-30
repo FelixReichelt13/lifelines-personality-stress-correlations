@@ -192,13 +192,24 @@ if (length(missing_waves)) {
 }
 
 extract_factor <- function(dt, indicators, name) {
-  if (length(indicators) < 2) {
-    if (length(indicators) == 1) dt[[name]] <- dt[[indicators]]   # only one wave found -> use it directly
-    return(dt)
+  stopifnot(length(indicators) == 4L)
+  stopifnot(all(indicators %in% names(dt)))
+  x <- as.data.frame(dt[, ..indicators])
+  usable <- rowSums(!is.na(x)) > 0L
+  if (!any(usable)) stop(name, ": no observed wave data")
+  model <- paste0("F =~ ", paste(indicators, collapse = " + "))  # `lavaan` one-factor formula: F =~ wave1 + wave2 + ...
+  fit <- lavaan::sem(                                            #  FIML keeps participants with at least one wave observed
+    model, data = x[usable, , drop = FALSE],
+    missing = "fiml", estimator = "ML"
+  )
+  if (!isTRUE(lavaan::lavInspect(fit, "converged"))) {
+    stop(name, ": factor model did not converge")
   }
-  model <- paste0("F =~ ", paste(indicators, collapse = " + "))   # `lavaan` one-factor formula: F =~ wave1 + wave2 + ...
-  fit   <- sem(model, data = dt, missing = "fiml", estimator = "ML")  # FIML keeps participants with at least one wave observed
-  dt[[name]] <- as.numeric(predict(fit))                          # factor scores, then standardised to SD = 1 by the ASReml step
+  scores <- as.numeric(lavaan::lavPredict(fit))                # factor scores, then standardised to SD = 1 by the ASReml step
+  stopifnot(length(scores) == sum(usable))
+  dt[[name]] <- rep(NA_real_, nrow(dt))
+  dt[[name]][usable] <- scores
+  saveRDS(fit, file.path(DATA_DIR, paste0(name, "_CFA_fit.rds")))
   dt
 }
 
