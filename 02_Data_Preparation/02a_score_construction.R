@@ -238,11 +238,12 @@ score_wave <- function(dt, items, name) {
   ## waves we use, so they will be silently dropped if present in
   ## `items`). This keeps the script robust to small differences
   ## across Lifelines extractions.
-  items_present <- intersect(items, names(dt))
-  if (length(items_present) == 0L) {
-    dt[[name]] <- NA_real_
-    return(dt)
-  }
+missing_items <- setdiff(items, names(dt))
+if (length(missing_items)) {
+  stop(name, ": required items absent: ",
+       paste(missing_items, collapse = ", "))
+}
+items_present <- items
   cols <- dt[, items_present, with = FALSE]
   cols[, (items_present) := lapply(.SD, as.numeric),
        .SDcols = items_present]
@@ -266,16 +267,14 @@ lte_waves <- list(
   LTE_Baseline      = paste0("BRUGHA",   1:12),
   LTE_Followup_1B   = paste0("BRUGHA_b", 1:12),
   LTE_Followup_1C   = paste0("BRUGHA_c", 1:12),
-  LTE_Second_Assess = paste0("BRUGHA_2", 1:12)
-)
+  LTE_Second_Assess = paste0("BRUGHA_2", 1:12))
 
 ## LDI: items 1-9 only at waves 1A, 1B, 1C, 2A (see wiki note above).
 ldi_waves <- list(
   LDI_Baseline      = paste0("GLLM",   1:9),
   LDI_Followup_1B   = paste0("GLLM_b", 1:9),
   LDI_Followup_1C   = paste0("GLLM_c", 1:9),
-  LDI_Second_Assess = paste0("GLLM_2", 1:9)
-)
+  LDI_Second_Assess = paste0("GLLM_2", 1:9))
 
 for (nm in names(lte_waves)) mh <- score_wave(mh, lte_waves[[nm]], nm)
 for (nm in names(ldi_waves)) mh <- score_wave(mh, ldi_waves[[nm]], nm)
@@ -339,24 +338,28 @@ ldi_alpha <- sapply(ldi_waves, function(items) {
 })
 
 internal_consistency <- data.table(
-  Scale = c("Childhoodtrauma_total",
-            "CT_emotional_abuse",  "CT_physical_abuse",
-            "CT_sexual_abuse",     "CT_emotional_neglect",
-            "CT_physical_neglect",
-            "Loneliness", "SPF_IL_social_support",
-            names(lte_alpha), names(ldi_alpha),
-            "Neuroticism_NEO_PI_R_48item",
-            "Extraversion_NEO_FFI_11item",
-            "Conscientiousness_NEO_FFI_12item"),
-  n_items = c(25, 5, 5, 5, 5, 5, 6, 9,
-              rep(12, length(lte_alpha)),   # LTE: 12 events/wave
-              rep(9,  length(ldi_alpha)),   # LDI: 9 domains/wave (items 1-9 only at 1A-2A)
-              48, 11, 12),                  # NEO: N is the 6-facet x 8-item
-                                            # NEO-PI-R domain sum (= 48 items;
-                                            # see 02_data_preparation.R header).
-                                            # E is 11 NEO-FFI items (one
-                                            # FFI item omitted by Lifelines);
-                                            # C is 12 NEO-FFI items.
+  Scale = c(
+    "Childhoodtrauma_total", "CT_emotional_abuse",
+    "CT_physical_abuse", "CT_sexual_abuse",
+    "CT_emotional_neglect", "CT_physical_neglect",
+    "Loneliness", "SPF_IL_social_support",
+    names(lte_alpha), names(ldi_alpha),
+    "Neuroticism_NEO_PI_R_48item",
+    "Extraversion_NEO_FFI_11item",
+    "Conscientiousness_NEO_FFI_12item"),
+  n_items = c(
+    25, 5, 5, 5, 5, 5, 6, 9,
+    rep(12, length(lte_alpha)),
+    rep(9, length(ldi_alpha)), 48, 11, 12),
+  alpha = c(
+    ctq_alpha_total, ctq_alpha_ea, ctq_alpha_pa,
+    ctq_alpha_sa, ctq_alpha_en, ctq_alpha_pn,
+    ll_alpha, ss_alpha, unname(lte_alpha),
+    unname(ldi_alpha), rep(NA_real_, 3)),
+  source = c(
+    rep("Item data in this extraction",
+        8 + length(lte_alpha) + length(ldi_alpha)),
+    rep("Not estimated from item data", 3)))
  
 
 dir.create(OUT_TABLES, showWarnings = FALSE, recursive = TRUE)
