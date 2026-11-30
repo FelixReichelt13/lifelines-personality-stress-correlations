@@ -87,7 +87,8 @@ Manuscript tables **S15/S18** report estimates and LRT *p* values; **S16/S19** s
 
 ## Bivariate pairings
 
-All pairings are fit on the raw scale (script **8** or **9**). Each pairing contributes three Bonferroni-tested correlations (*r*<sub>g</sub>, *r*<sub>c</sub>, *r*<sub>e</sub>); phenotypic *r*<sub>P</sub> is estimate + 95 % CI only.
+All primary pairings are fitted on the raw scale in `04b_bivariate_stress_stress.R` or `04c_bivariate_personality_stress.R`.
+Each pairing contributes three Bonferroni-tested correlations (*r*<sub>g</sub>, *r*<sub>c</sub>, *r*<sub>e</sub>); phenotypic *r*<sub>P</sub> is estimate + 95 % CI only.
 
 **Stress × stress (10 pairs, Table S15 / Figure 2):**
 
