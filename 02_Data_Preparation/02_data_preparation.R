@@ -178,15 +178,18 @@ baseline_int <- baseline_int[AGE >= 18]
 ## fall back to the single available wave, otherwise we fit the SEM
 ## with FIML so that we keep participants with partial response.
 
-lte_waves <- intersect(
-  c("LTE_Baseline", "LTE_Followup_1B", "LTE_Followup_1C",
-    "LTE_Second_Assessment", "LTE_1A", "LTE_1B", "LTE_1C", "LTE_2A"),
-  names(baseline))
-
-ldi_waves <- intersect(
-  c("LDI_Baseline", "LDI_Followup_1B", "LDI_Followup_1C",
-    "LDI_Second_Assessment", "LDI_1A", "LDI_1B", "LDI_1C", "LDI_2A"),
-  names(baseline))
+lte_waves <- c(
+  "LTE_Baseline", "LTE_Followup_1B",
+  "LTE_Followup_1C", "LTE_Second_Assess")
+ldi_waves <- c(
+  "LDI_Baseline", "LDI_Followup_1B",
+  "LDI_Followup_1C", "LDI_Second_Assess")
+required_waves <- c(lte_waves, ldi_waves)
+missing_waves <- setdiff(required_waves, names(baseline))
+if (length(missing_waves)) {
+  stop("Required wave columns absent: ",
+       paste(missing_waves, collapse = ", "))
+}
 
 extract_factor <- function(dt, indicators, name) {
   if (length(indicators) < 2) {
