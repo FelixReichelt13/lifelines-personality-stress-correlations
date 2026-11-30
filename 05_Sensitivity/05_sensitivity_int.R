@@ -75,9 +75,11 @@ load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline_int` (al
 
 
 ## Step 1 — Apply inverse normal transformation (stress + personality)
-##
 ## `inverse_normal()` is defined in `01_helpers.R`. Apply INT to RAW scores
 ## from `baseline` (not from `baseline_int`, which would double-INT stress).
+# Start from the same participants and covariates as the raw analysis.
+baseline_int <- copy(baseline)
+
 
 for (p in c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES)) {
   if (p %in% names(baseline)) {
