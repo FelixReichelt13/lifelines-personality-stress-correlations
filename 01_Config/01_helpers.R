@@ -16,8 +16,7 @@ inverse_normal <- function(x) {
   n <- sum(!is.na(x))
   if (n == 0) return(rep(NA_real_, length(x)))
   ranks <- rank(x, na.last = "keep", ties.method = "random")
-  qnorm((ranks - 0.5) / n)
-}
+  qnorm((ranks - 0.5) / n)}
 
 
 # to_factor()
@@ -27,17 +26,14 @@ inverse_normal <- function(x) {
 
 to_factor <- function(dt, cols) {
   for (col in cols) dt[, (col) := factor(get(col))]
-  dt
-
-}
+  dt}
 
 
 # vp_row()
 # vpredict() returns Estimate + SE; I rename to estimate/se for consistent tables.
 
 vp_row <- function(vp) {
-  data.frame(estimate = vp[1, "Estimate"], se = vp[1, "SE"])
-}
+  data.frame(estimate = vp[1, "Estimate"], se = vp[1, "SE"])}
 
 
 # save_table() / save_figure()
@@ -46,16 +42,14 @@ vp_row <- function(vp) {
 save_table <- function(df, name) {
   out <- file.path(OUT_TABLES, paste0(name, ".tsv"))
   write.table(df, out, sep = "\t", quote = FALSE, row.names = FALSE)
-  invisible(out)
-}
+  invisible(out)}
 
 save_figure <- function(plot, name, width = 10, height = 8) {
 ggsave(file.path(OUT_FIGURES, paste0(name, ".png")),
        plot, width = width, height = height, dpi = 300)
 ggsave(file.path(OUT_FIGURES, paste0(name, ".pdf")),
        plot, width = width, height = height)
-  invisible(NULL)
-}
+  invisible(NULL)}
 
 # ct_dichotomous_moderate()
 # Binary CT for liability / RRR (script 06; publication Tables S13–S14). Present = 1 if any CTQ-SF subscale meets
@@ -75,5 +69,22 @@ ct_dichotomous_moderate <- function(dt,
   out <- rep(NA_integer_, nrow(dt))
   out[any_above] <- 1L
   out[all_obs & !any_above] <- 0L
-  out
-}
+  out}
+
+# bivariate_model_rows()
+# Publication Tables S16 and S19: one full model plus three single-covariance
+# reductions per trait pair. Uses the already-fitted models; it does not refit.
+bivariate_model_rows <- function(x, first, second) {
+  do.call(rbind, lapply(seq_len(nrow(x)), function(i) {
+    r <- x[i, , drop = FALSE]
+    data.frame(
+      Trait_pair = paste(r[[first]], r[[second]], sep = " x "),
+      N = r$N,
+      Model = c("Full (rg, rc, re)", "rg = 0", "rc = 0", "re = 0"),
+      logLik = c(r$logLik_full, r$logLik_noG, r$logLik_noC, r$logLik_noE),
+      AIC = c(r$AIC_full, r$AIC_noG, r$AIC_noC, r$AIC_noE),
+      BIC = c(r$BIC_full, r$BIC_noG, r$BIC_noC, r$BIC_noE),
+      LR = c(NA_real_, r$LR_rg, r$LR_rc, r$LR_re),
+      df = c(NA_integer_, 1L, 1L, 1L),
+      p = c(NA_real_, r$p_rg, r$p_rc, r$p_re),
+      stringsAsFactors = FALSE)}))}
