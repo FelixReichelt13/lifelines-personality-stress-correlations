@@ -67,7 +67,7 @@ Univariate and bivariate ACE models were fitted using ASReml-R. The main analyse
 
 ### Univariate (script 04)
 
-For each phenotype, scripts 7 and 11 fit **three nested submodels** (ACE, AE, CE) with boundary-corrected likelihood-ratio tests and information criteria:
+For each phenotype, `04_univariate_heritability.R` fits ACE and its AE and CE submodels. The INT sensitivity uses `05_sensitivity_int.R`. Variance-component tests use the specified boundary correction; the outputs also include information criteria.
 
 | Model | Random terms | Tests via LRT | df (boundary) |
 |-------|--------------|---------------|---------------|
