@@ -17,14 +17,14 @@
 ####
 #### Produces
 ####   Table S9  : eight main phenotypes (raw scale), from table_S8c + S8b.
-####   Table S12 : INT phenotypes (mirrors S9), from table_S11c + S11b.
+####   Table S10 : INT phenotypes (mirrors S9), from table_S11c + S11b.
 ####   Table S11 : LTE/LDI per wave + latent factor (optional), from
 ####               table_S10c + S10b per-wave files when present.
 ####
 #### Inputs    : table_S8b/S8c (script 04); table_S11b/S11c (script 05);
 ####             optional table_S10b/S10c per-wave (if per-wave ACE restored).
 #### Outputs   : table_S9_univariate_model_comparison_long.tsv
-####             table_S12_int_model_comparison_long.tsv
+####             table_S10_int_model_comparison_long.tsv
 ####             table_S11_perwave_model_comparison_long.tsv (optional)
 ####
 #### This script does NOT call ASReml; it only reads TSVs. Run after 05 in
