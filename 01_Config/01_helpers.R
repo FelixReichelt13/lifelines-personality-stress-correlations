@@ -49,10 +49,10 @@ save_table <- function(df, name) {
 }
 
 save_figure <- function(plot, name, width = 10, height = 8) {
-  ggsave(file.path(OUT_figures, paste0(name, ".png")),
-         plot, width = width, height = height, dpi = 300)
-  ggsave(file.path(OUT_figures, paste0(name, ".pdf")),
-         plot, width = width, height = height)
+ggsave(file.path(OUT_FIGURES, paste0(name, ".png")),
+       plot, width = width, height = height, dpi = 300)
+ggsave(file.path(OUT_FIGURES, paste0(name, ".pdf")),
+       plot, width = width, height = height)
   invisible(NULL)
 }
 
