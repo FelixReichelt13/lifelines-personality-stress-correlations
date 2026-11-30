@@ -90,11 +90,10 @@ reverse_5pt <- function(x) {
 
 sum_with_mean_imputation <- function(items, max_missing) {
   items   <- as.matrix(items)                                          # one row per participant, one column per item
-  items   <- apply(items, 2, as.numeric)                               # CSV columns may read as character; coerce
+  storage.mode(items) <- "double"                                      # coerce values while retaining matrix dimensions
   n_miss  <- rowSums(is.na(items))                                     # number of missing items per participant
   means   <- rowMeans(items, na.rm = TRUE)                             # per-person mean of observed items (used for imputation)
-  items[is.na(items)] <- rep(means, times = sum(is.na(items)) / length(means))   # fill NAs with that person's own item mean
-  s <- rowSums(items)                                                  # sum across items (after imputation)
+  s <- means * ncol(items)                                             # observed-item mean x full item count (equivalent to within-person mean imputation)
   s[n_miss > max_missing] <- NA_real_                                  # too many missing? -> return NA (NOT 0)
   s
 }
@@ -233,11 +232,9 @@ mh <- as.data.table(read_csv(RAW_MENTAL_FILE, show_col_types = FALSE))
 setnames(mh, "PROJECT_PSEUDO_ID", "ID")
 
 score_wave <- function(dt, items, name) {
-  ## Defensive: only keep columns that are actually present in the
-  ## raw extraction (e.g. GLLM10..12 are not in any of the four
-  ## waves we use, so they will be silently dropped if present in
-  ## `items`). This keeps the script robust to small differences
-  ## across Lifelines extractions.
+## Use all prespecified item columns for this wave.
+## An absent column indicates a mismatch with the extraction schema.
+## Missing participant responses are handled by complete-case scoring
 missing_items <- setdiff(items, names(dt))
 if (length(missing_items)) {
   stop(name, ": required items absent: ",
@@ -269,12 +266,11 @@ lte_waves <- list(
   LTE_Followup_1C   = paste0("BRUGHA_c", 1:12),
   LTE_Second_Assess = paste0("BRUGHA_2", 1:12))
 
-## LDI: items 1-9 only at waves 1A, 1B, 1C, 2A (see wiki note above).
 ldi_waves <- list(
-  LDI_Baseline      = paste0("GLLM",   1:9),
-  LDI_Followup_1B   = paste0("GLLM_b", 1:9),
-  LDI_Followup_1C   = paste0("GLLM_c", 1:9),
-  LDI_Second_Assess = paste0("GLLM_2", 1:9))
+  LDI_Baseline      = paste0("GLLM",   1:12),
+  LDI_Followup_1B   = paste0("GLLM_b", 1:12),
+  LDI_Followup_1C   = paste0("GLLM_c", 1:12),
+  LDI_Second_Assess = paste0("GLLM_2", 1:12))
 
 for (nm in names(lte_waves)) mh <- score_wave(mh, lte_waves[[nm]], nm)
 for (nm in names(ldi_waves)) mh <- score_wave(mh, ldi_waves[[nm]], nm)
@@ -328,8 +324,7 @@ ll_alpha        <- cronbach_alpha(ll[, ..ll_items])
 ss_alpha        <- cronbach_alpha(ss[, ..ss_items])
 
 ## LTE: per-wave alpha across the 12 binary event items.
-## LDI: per-wave alpha across the 9 domain items (items 1-9; the
-## three later items are not in waves 1A-2A).
+## LDI: per-wave alpha across the 12 binary event items.
 lte_alpha <- sapply(lte_waves, function(items) {
   cronbach_alpha(mh[, intersect(items, names(mh)), with = FALSE])
 })
@@ -350,7 +345,7 @@ internal_consistency <- data.table(
   n_items = c(
     25, 5, 5, 5, 5, 5, 6, 9,
     rep(12, length(lte_alpha)),
-    rep(9, length(ldi_alpha)), 48, 11, 12),
+    rep(12, length(ldi_alpha)),
   alpha = c(
     ctq_alpha_total, ctq_alpha_ea, ctq_alpha_pa,
     ctq_alpha_sa, ctq_alpha_en, ctq_alpha_pn,
