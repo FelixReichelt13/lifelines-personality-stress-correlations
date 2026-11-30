@@ -213,24 +213,25 @@ judge the cut-off sensitivity.
 
 # Multiple-testing policy
 
-Two separate Bonferroni families are applied for the primary analyses:
+The primary analyses use two separate Bonferroni families.
 
-| Family | Tests | α (Bonferroni) |
-|--------|------:|---------------:|
-| Univariate ACE (LRT for *h²* = 0) | 8 | .05 / 8 = .00625 |
-| Bivariate ACE (per-pairing FWER) | 25 | .05 / 25 = .002  |
+| Family | Number of tests | Significance threshold |
+|---|---:|---:|
+| Univariate variance components | 8 phenotypes x 2 components = 16 | 0.05 / 16 = 0.003125 |
+| Bivariate cross-trait covariances | 25 pairs x 3 components = 75 | 0.05 / 75 = 0.0006667 |
 
-The bivariate correction is at the *pairing* level rather than the
-*correlation* level (75 tests) because rg, rc and re from a single pairing
-decompose the same rP from the same fit and share the same *N* (Visscher
-et al., 2014; Yengo et al., 2018). Sensitivity and exploratory analyses
-(INT, per-wave, CT-liability, CT-subscale, age-bracket) are not corrected
-and are reported descriptively.
+Univariate tests compare ACE with CE for the additive genetic variance
+and ACE with AE for the shared-household variance. A single variance
+component tested at zero uses the specified boundary mixture.
 
-The `*_p` columns in Suppl. Tables S13 + S14 are two-sided normal-
-approximation Wald p-values (`2 * pnorm(-|est / se|)`). Wald and LRT
-p-values agree to ≥ 3 decimals away from variance-component boundaries
-(rg ≈ ±1, c² ≈ 0).
+Bivariate tests fix one cross-trait covariance to zero at a time,
+leaving the other two free. Their stated reference distribution is
+an ordinary chi-square distribution with one degree of freedom.
+Phenotypic correlations are derived estimates and have no separate LRT.
+
+The primary bivariate p-values are p_rg, p_rc and p_re. Wald p-values
+are retained in INTERNAL audit outputs for comparison. Sensitivity and
+exploratory analyses are described separately from the primary families.
 
 # Interpretation: what bivariate correlations can and cannot show
 
