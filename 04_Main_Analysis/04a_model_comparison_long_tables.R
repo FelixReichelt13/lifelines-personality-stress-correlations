@@ -121,26 +121,26 @@ save_table(s9, "table_S9_univariate_model_comparison_long")
 
 
 ## =========================================================================
-## Table S12 -- INT phenotypes (mirrors S9)
+## Table S10 -- INT phenotypes (mirrors S9)
 ## =========================================================================
 
-s11c_path <- file.path(OUT_TABLES, "table_S11c_int_univariate_model_comparison.tsv")
-s11b_path <- file.path(OUT_TABLES, "table_S11b_int_univariate_LRT.tsv")
+s10c_path <- file.path(OUT_TABLES, "table_S10c_int_univariate_model_comparison.tsv")
+s10b_path <- file.path(OUT_TABLES, "table_S10b_int_univariate_LRT.tsv")
 
 if (file.exists(s11c_path) && file.exists(s11b_path)) {
-  s11c <- read.delim(s11c_path, stringsAsFactors = FALSE, check.names = FALSE)
-  s11b <- read.delim(s11b_path, stringsAsFactors = FALSE, check.names = FALSE)
-  int_merged <- merge(s11c, s11b, by = "Phenotype", sort = FALSE)
+  s10c <- read.delim(s10c_path, stringsAsFactors = FALSE, check.names = FALSE)
+  s10b <- read.delim(s10b_path, stringsAsFactors = FALSE, check.names = FALSE)
+  int_merged <- merge(s10c, s10b, by = "Phenotype", sort = FALSE)
 
-  s12_blocks <- lapply(int_merged$Phenotype, function(code) {
+  s10_blocks <- lapply(int_merged$Phenotype, function(code) {
     r <- int_merged[int_merged$Phenotype == code, ]
     lab <- paste0(gsub("_INT$", "", code), " (INT)")
     three_model_rows(r, r, lab)
   })
-  s12 <- do.call(rbind, s12_blocks)
-  save_table(s12, "table_S12_int_model_comparison_long")
+  s10 <- do.call(rbind, s10_blocks)
+  save_table(s10, "table_S10_int_model_comparison_long")
 } else {
-  message("Table S12: table_S11b/S11c not found -- run 05_sensitivity_int.R first.")
+  message("Table S10: table_S9b/S9c not found -- run 05_sensitivity_int.R first.")
 }
 
 
