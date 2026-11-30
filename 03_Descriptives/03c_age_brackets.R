@@ -44,50 +44,36 @@
 
 ## Required libraries -----------------------------------------------------
 ##
-## Loaded centrally by `01_setup.R`. This script has no ASReml
-## dependency; it only summarises the prepared frame.
-
-library(data.table)   # `data.table` syntax, `copy()`, `rbindlist()`
-
-
-load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline` (the analytic data.table)
-
-age_breaks <- c(18, 25, 35, 45, 55, 65, 75, Inf)                      # right-open intervals (see `right = FALSE` below)
-age_labels <- c("18-24", "25-34", "35-44", "45-54", "55-64", "65-74", "75+")
-
-dt <- copy(baseline)                                                  # `copy()` so we don't mutate the loaded object
-dt[, age_for_bracket := if ("AGE_2B" %in% names(dt)) {
-                          ifelse(!is.na(AGE_2B), AGE_2B, AGE)         # prefer age at 2B (CTQ, loneliness assessment)
-                        } else AGE]                                   # fall back to baseline age (most other phenotypes)
-dt[, age_bracket := cut(age_for_bracket,
-                         breaks = age_breaks,
-                         labels = age_labels,
-                         right  = FALSE)]                             # `[18, 25)`, `[25, 35)`, ... -- left-closed, right-open
-
+    library(data.table)   # `data.table` syntax, `copy()`, `rbindlist()`
+    load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline` (the analytic data.table)
+    
+    age_breaks <- c(18, 25, 35, 45, 55, 65, 75, Inf)                      # right-open intervals (see `right = FALSE` below)
+    age_labels <- c("18-24", "25-34", "35-44", "45-54", "55-64", "65-74", "75+")
+    
+    dt <- copy(baseline)                                                  # `copy()` so we don't mutate the loaded object
+    dt[, age_for_bracket := if ("AGE_2B" %in% names(dt)) {
+                              ifelse(!is.na(AGE_2B), AGE_2B, AGE)         # prefer age at 2B (CTQ, loneliness assessment)
+                            } else AGE]                                   # fall back to baseline age (most other phenotypes)
+    dt[, age_bracket := cut(age_for_bracket, breaks = age_breaks, labels = age_labels,
+                             right  = FALSE)]                             # `[18, 25)`, `[25, 35)`, ... -- left-closed, right-open
+    
 
 ## Step 1 -- Long-format descriptives per phenotype x bracket ------------
-
-phenos <- intersect(c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES), names(dt))
-
-summary_per_bracket <- rbindlist(lapply(phenos, function(p) {
-  d <- dt[!is.na(get(p)) & !is.na(age_bracket),
-          .(N      = .N,
-            mean   = mean  (get(p), na.rm = TRUE),
-            sd     = sd    (get(p), na.rm = TRUE),
-            median = median(get(p), na.rm = TRUE),
-            iqr    = IQR   (get(p), na.rm = TRUE),
-            min    = min   (get(p), na.rm = TRUE),
-            max    = max   (get(p), na.rm = TRUE)),
-          by = age_bracket]
-  d[, phenotype := p]
-  d
-}))
-
-setcolorder(summary_per_bracket,
-            c("phenotype", "age_bracket", "N",
-              "mean", "sd", "median", "iqr", "min", "max"))
-
-save_table(summary_per_bracket, "table_S7d_age_bracket_descriptives")
-
-message("Step 09 complete. ", nrow(summary_per_bracket),
-        " phenotype x age-bracket rows written.")
+##
+    phenos <- intersect(c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES), names(dt))
+    summary_per_bracket <- rbindlist(lapply(phenos, function(p) {
+      d <- dt[!is.na(get(p)) & !is.na(age_bracket), 
+              .(N      = .N,
+                mean   = mean  (get(p), na.rm = TRUE),
+                sd     = sd    (get(p), na.rm = TRUE),
+                median = median(get(p), na.rm = TRUE),
+                iqr    = IQR   (get(p), na.rm = TRUE),
+                min    = min   (get(p), na.rm = TRUE),
+                max    = max   (get(p), na.rm = TRUE)),
+              by = age_bracket]
+      d[, phenotype := p]
+      d }))
+    
+    setcolorder(summary_per_bracket, c("phenotype", "age_bracket", "N", "mean", "sd", "median", "iqr", "min", "max"))
+    save_table(summary_per_bracket, "table_S7d_age_bracket_descriptives")
+    message("Step 09 complete. ", nrow(summary_per_bracket), " phenotype x age-bracket rows written.")
