@@ -25,7 +25,7 @@
 ####
 #### Scoring decisions:
 ####   - item recoding (reverse items) as in the questionnaire manuals
-####   - mean-imputation of missing items when fewer than half are
+####   - mean-imputation according to the scale-specific missing-item rules;
 ####     missing per subscale (CTQ, LL, SS)
 ####   - complete-case sum scoring for LTE / LDI (imputing the occurrence
 ####     of random events would be theoretically implausible)
@@ -68,9 +68,6 @@
 
 ## Required libraries -----------------------------------------------------
 ##
-## Loaded centrally by `01_setup.R`; re-declared here so the script
-## reads as self-contained.
-
 library(data.table)   # `data.table()` constructor, `[i, j, by]`, in-place `:=`, `.SD` for column-wise ops
 library(readr)        # `read_csv()` to ingest the four raw item-level CSV files
 
@@ -82,21 +79,16 @@ library(readr)        # `read_csv()` to ingest the four raw item-level CSV files
 ##   sum_with_mean_imputation : compute sum of selected items, but if
 ##     up to `max_missing` items are NA, replace them with the mean of
 ##     the observed items. Returns NA when too many items are missing.
-
-reverse_5pt <- function(x) {
-  x <- as.numeric(x)
-  6 - x
-}
-
-sum_with_mean_imputation <- function(items, max_missing) {
-  items   <- as.matrix(items)                                          # one row per participant, one column per item
-  storage.mode(items) <- "double"                                      # coerce values while retaining matrix dimensions
-  n_miss  <- rowSums(is.na(items))                                     # number of missing items per participant
-  means   <- rowMeans(items, na.rm = TRUE)                             # per-person mean of observed items (used for imputation)
-  s <- means * ncol(items)                                             # observed-item mean x full item count (equivalent to within-person mean imputation)
-  s[n_miss > max_missing] <- NA_real_                                  # too many missing? -> return NA (NOT 0)
-  s
-}
+        reverse_5pt <- function(x) {x <- as.numeric(x)
+                                    6 - x}
+    sum_with_mean_imputation <- function(items, max_missing) {
+      items   <- as.matrix(items)                                          # one row per participant, one column per item
+      storage.mode(items) <- "double"                                      # coerce values while retaining matrix dimensions
+      n_miss  <- rowSums(is.na(items))                                     # number of missing items per participant
+      means   <- rowMeans(items, na.rm = TRUE)                             # per-person mean of observed items (used for imputation)
+      s <- means * ncol(items)                                             # observed-item mean x full item count (equivalent to within-person mean imputation)
+      s[n_miss > max_missing] <- NA_real_                                  # too many missing? -> return NA (NOT 0)
+      s}
 
 
 ## Step 1 -- Childhood Trauma (CTQ-SF, Bernstein et al., 1998) ----------
@@ -119,31 +111,23 @@ sum_with_mean_imputation <- function(items, max_missing) {
 ## Moderate/severe subscale thresholds (Bernstein et al., 2003; used in
 ## `02_data_preparation.R` for `CT_dichotomous` and in `07b` for liability
 ## h²): ea >= 12, pa >= 9, sa >= 7, en >= 14, pn >= 9.
-
-ctq <- as.data.table(read_csv(RAW_CTQ_FILE, show_col_types = FALSE))   # path defined in `01_setup.R` (RAW_CTQ_FILE)
-setnames(ctq, "PROJECT_PSEUDO_ID", "ID")                                # harmonise the participant ID column name across files
-
-rev_items <- c("q2", "q5", "q7", "q13", "q19", "q26", "q28")           # positively-worded CTQ items -> reverse before scoring
-ctq[, (rev_items) := lapply(.SD, reverse_5pt), .SDcols = rev_items]    # `:=` updates in place; `.SD` = the columns listed in `.SDcols`
-
-ea_items <- c("q3", "q8", "q14", "q18", "q25")             # emotional abuse
-pa_items <- c("q9", "q11", "q12", "q15", "q17")            # physical abuse
-sa_items <- c("q20", "q21", "q23", "q24", "q27")           # sexual abuse
-en_items <- c("q5", "q7", "q13", "q19", "q28")             # emotional neglect
-pn_items <- c("q1", "q2", "q4", "q6", "q26")               # physical neglect
-all_25   <- c(ea_items, pa_items, sa_items, en_items, pn_items)
-
-ctq[, ea_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = ea_items]
-ctq[, pa_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = pa_items]
-ctq[, sa_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = sa_items]
-ctq[, en_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = en_items]
-ctq[, pn_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = pn_items]
-
-ctq[, Childhoodtrauma := sum_with_mean_imputation(.SD, max_missing = 12),
-     .SDcols = all_25]
-
-ctq_out <- ctq[, .(ID, Childhoodtrauma, ea_sum, pa_sum, sa_sum, en_sum, pn_sum)]
-
+    ctq <- as.data.table(read_csv(RAW_CTQ_FILE, show_col_types = FALSE))   # path defined in `01_setup.R` (RAW_CTQ_FILE)
+    setnames(ctq, "PROJECT_PSEUDO_ID", "ID")                                # harmonise the participant ID column name across files
+    rev_items <- c("q2", "q5", "q7", "q13", "q19", "q26", "q28")           # positively-worded CTQ items -> reverse before scoring
+    ctq[, (rev_items) := lapply(.SD, reverse_5pt), .SDcols = rev_items]    # `:=` updates in place; `.SD` = the columns listed in `.SDcols`
+    ea_items <- c("q3", "q8", "q14", "q18", "q25")             # emotional abuse
+    pa_items <- c("q9", "q11", "q12", "q15", "q17")            # physical abuse
+    sa_items <- c("q20", "q21", "q23", "q24", "q27")           # sexual abuse
+    en_items <- c("q5", "q7", "q13", "q19", "q28")             # emotional neglect
+    pn_items <- c("q1", "q2", "q4", "q6", "q26")               # physical neglect
+    all_25   <- c(ea_items, pa_items, sa_items, en_items, pn_items)
+    ctq[, ea_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = ea_items]
+    ctq[, pa_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = pa_items]
+    ctq[, sa_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = sa_items]
+    ctq[, en_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = en_items]
+    ctq[, pn_sum := sum_with_mean_imputation(.SD, max_missing = 2), .SDcols = pn_items]
+    ctq[, Childhoodtrauma := sum_with_mean_imputation(.SD, max_missing = 12), .SDcols = all_25]
+    ctq_out <- ctq[, .(ID, Childhoodtrauma, ea_sum, pa_sum, sa_sum, en_sum, pn_sum)]
 
 ## Step 2 -- Loneliness (De Jong Gierveld 6-item) ----------------------
 ##
@@ -155,24 +139,20 @@ ctq_out <- ctq[, .(ID, Childhoodtrauma, ea_sum, pa_sum, sa_sum, en_sum, pn_sum)]
 ## 5 = "no!" / strongly disagree) we reverse items 1-3 so that high
 ## values consistently mean *more* loneliness. Mean-impute up to 3
 ## of the 6 items.
-
-ll <- as.data.table(read_csv(RAW_LL_FILE, show_col_types = FALSE))
-ll_items <- paste0("ll", 1:6)
-setnames(ll,
-         c("PROJECT_PSEUDO_ID",
-           "loneliness_emptiness_adu_q_01",
-           "loneliness_people_adu_q_02",
-           "loneliness_abandoned_adu_q_03",
-           "loneliness_fallback_adu_q_04",
-           "loneliness_trust_adu_q_05",
-           "loneliness_connection_adu_q_06"),
-         c("ID", ll_items))
-
-ll[, (ll_items[1:3]) := lapply(.SD, reverse_5pt), .SDcols = ll_items[1:3]]
-ll[, Loneliness := sum_with_mean_imputation(.SD, max_missing = 3),
-     .SDcols = ll_items]
-ll_out <- ll[, .(ID, Loneliness)]
-
+    ll <- as.data.table(read_csv(RAW_LL_FILE, show_col_types = FALSE))
+    ll_items <- paste0("ll", 1:6)
+    setnames(ll,
+             c("PROJECT_PSEUDO_ID",
+               "loneliness_emptiness_adu_q_01",
+               "loneliness_people_adu_q_02",
+               "loneliness_abandoned_adu_q_03",
+               "loneliness_fallback_adu_q_04",
+               "loneliness_trust_adu_q_05",
+               "loneliness_connection_adu_q_06"),
+             c("ID", ll_items))
+    ll[, (ll_items[1:3]) := lapply(.SD, reverse_5pt), .SDcols = ll_items[1:3]]
+    ll[, Loneliness := sum_with_mean_imputation(.SD, max_missing = 3), .SDcols = ll_items]
+    ll_out <- ll[, .(ID, Loneliness)]
 
 ## Step 3 -- Social support (SPF-IL, 9 items) --------------------------
 ##
@@ -190,20 +170,14 @@ ll_out <- ll[, .(ID, Loneliness)]
 ## 3 often, 4 always. Recoded 1..4 to 0..3, summed (range 0-27).
 ## We then flip the sign so that "lack of social support" runs in
 ## the same direction as the other stress phenotypes.
-
-ss <- as.data.table(read_csv(RAW_SS_FILE, show_col_types = FALSE))
-ss_items <- paste0("ss", 1:9)
-setnames(ss,
-         c("PROJECT_PSEUDO_ID",
-           paste0("spfil_socsup_adu_q_0", 1:9)),
-         c("ID", ss_items))
-ss[, (ss_items) := lapply(.SD, function(x) as.numeric(x) - 1),
-   .SDcols = ss_items]                                       # rescale Likert 1..4 -> 0..3 (so the total is 0-27 not 9-36)
-ss[, ss_total := sum_with_mean_imputation(.SD, max_missing = 4),
-   .SDcols = ss_items]                                       # allow up to 4 of 9 items missing (mean-imputed)
-ss[, Lack_of_social_support := max(ss_total, na.rm = TRUE) - ss_total]  # flip the sign: high = LOW support (matches other stress phenotypes)
-ss_out <- ss[, .(ID, Lack_of_social_support)]
-
+    
+    ss <- as.data.table(read_csv(RAW_SS_FILE, show_col_types = FALSE))
+    ss_items <- paste0("ss", 1:9)
+    setnames(ss, c("PROJECT_PSEUDO_ID", paste0("spfil_socsup_adu_q_0", 1:9)), c("ID", ss_items))
+    ss[, (ss_items) := lapply(.SD, function(x) as.numeric(x) - 1), .SDcols = ss_items]              # rescale Likert 1..4 -> 0..3 (so the total is 0-27 not 9-36)
+    ss[, ss_total := sum_with_mean_imputation(.SD, max_missing = 4), .SDcols = ss_items]            # allow up to 4 of 9 items missing (mean-imputed)
+    ss[, Lack_of_social_support := max(ss_total, na.rm = TRUE) - ss_total]                          # flip the sign: high = LOW support (matches other stress phenotypes)
+    ss_out <- ss[, .(ID, ss_total, Lack_of_social_support)]
 
 ## Step 4 -- LTE and LDI ------------------------------------------------
 ##
@@ -217,48 +191,33 @@ ss_out <- ss[, .(ID, Lack_of_social_support)]
 ## LDI -- Long-term Difficulties Inventory (Rosmalen et al., 2012;
 ## see https://wiki.lifelines.nl/doku.php?id=stress_ldi). A 3-point
 ## stress scale (0 not stressful, 1 slightly, 2 very stressful)
-## across 12 life domains. **Important:** at the four waves used
-## here (1A, 1B, 1C, 2A) only **items 1-9** are administered
-## (housing, work, friends, partner, children, parents, relatives,
-## free time, finances). Items 10-12 (health, school, religion)
-## were added from assessment 3B onward and are *not* in any of the
-## four waves used in this paper. The per-wave LDI sum is therefore
-## over 9 items, range 0-18.
+## across 12 life domains. This replication uses all 12 items per
+## selected wave. After recoding to 0-2, a complete sum ranges 0-24.
+## Map the selected replication waves to the example names below.
 ##
 ## Complete-case scoring per wave: any missing item -> NA. The
 ## cross-wave latent factor is fit in `02_data_preparation.R`.
-
 mh <- as.data.table(read_csv(RAW_MENTAL_FILE, show_col_types = FALSE))
 setnames(mh, "PROJECT_PSEUDO_ID", "ID")
-
 score_wave <- function(dt, items, name) {
 ## Use all prespecified item columns for this wave.
 ## An absent column indicates a mismatch with the extraction schema.
-## Missing participant responses are handled by complete-case scoring
+## Missing participant responses are handled by complete-case scoring below.
 missing_items <- setdiff(items, names(dt))
-if (length(missing_items)) {
-  stop(name, ": required items absent: ",
-       paste(missing_items, collapse = ", "))
-}
+if (length(missing_items)) {stop(name, ": required items absent: ", paste(missing_items, collapse = ", "))}
 items_present <- items
   cols <- dt[, items_present, with = FALSE]
-  cols[, (items_present) := lapply(.SD, as.numeric),
-       .SDcols = items_present]
+  cols[, (items_present) := lapply(.SD, as.numeric), .SDcols = items_present]
   if (grepl("LTE", name)) {
     ## BRUGHA: 1 = yes, 2 = no in the raw, recode 2 -> 0.
-    cols[, (items_present) := lapply(.SD,
-                                      function(x) ifelse(x == 2, 0, x)),
-         .SDcols = items_present]
+    cols[, (items_present) := lapply(.SD, function(x) ifelse(x == 2, 0, x)), .SDcols = items_present]
   } else {
     ## GLLM: 1 = not, 2 = somewhat, 3 = much in the raw,
     ## shift to 0..2.
-    cols[, (items_present) := lapply(.SD, function(x) x - 1),
-         .SDcols = items_present]
-  }
+    cols[, (items_present) := lapply(.SD, function(x) x - 1), .SDcols = items_present]}
   dt[[name]] <- ifelse(rowSums(is.na(cols)) > 0, NA_real_,
                         rowSums(cols))
-  dt
-}
+  dt}
 
 lte_waves <- list(
   LTE_Baseline      = paste0("BRUGHA",   1:12),
@@ -280,11 +239,10 @@ mh_out  <- mh[, intersect(mh_cols, names(mh)), with = FALSE]
 
 
 ## Step 5 -- Merge everything on PROJECT_PSEUDO_ID --------------------
-
+##
 phenotypes_lifelines <- Reduce(
   function(x, y) merge(x, y, by = "ID", all = TRUE),
-  list(ctq_out, ll_out, ss_out, mh_out)
-)
+  list(ctq_out, ll_out, ss_out, mh_out))
 
 save(phenotypes_lifelines,
      file = file.path(DATA_DIR, "phenotypes_lifelines.Rdata"))
@@ -292,14 +250,16 @@ save(phenotypes_lifelines,
 
 ## Step 6 -- Internal consistency (Suppl. Table S7e) --------------------
 ##
-## Cronbach's alpha for every multi-item scale where item-level data are
-## in scope. For the NEO scales we instead quote published alphas from
+## Cronbach's alpha is estimated for stress scales with item data.
+## Replication personality inputs are 12-item NEO-FFI domain scores for
+## Neuroticism, Extraversion and Conscientiousness. Domain totals alone
+## do not allow alpha estimation, so those rows remain NA.
+## For the NEO scales we instead quote published alphas from
 ## the Dutch NEO-PI-R / NEO-FFI manual (Hoekstra, Ormel & de Fruyt, 2007),
 ## because the Lifelines personality release ships only the SUM* totals
 ## and not the items. The appropriate published reliabilities are:
 ##   - Neuroticism (NEO-PI-R 48-item domain)        : alpha ~ 0.92
-##   - Extraversion (NEO-FFI 12-item domain; ceiling
-##     for the 11-item version used here)           : alpha ~ 0.79
+##   - Extraversion (NEO-FFI 12-item domain)        : alpha ~ 0.79
 ##   - Conscientiousness (NEO-FFI 12-item domain)   : alpha ~ 0.81
 
 cronbach_alpha <- function(items) {
@@ -310,8 +270,7 @@ cronbach_alpha <- function(items) {
   tot <- sum(cc, na.rm = TRUE)
   if (tot <= 0) return(NA_real_)
   k <- ncol(m)
-  k / (k - 1) * (1 - sum(diag(cc), na.rm = TRUE) / tot)
-}
+  k / (k - 1) * (1 - sum(diag(cc), na.rm = TRUE) / tot)}
 
 ## CTQ-SF: alpha on the 25 clinical items, after reverse-coding.
 ctq_alpha_total <- cronbach_alpha(ctq[, ..all_25])
@@ -324,39 +283,22 @@ ll_alpha        <- cronbach_alpha(ll[, ..ll_items])
 ss_alpha        <- cronbach_alpha(ss[, ..ss_items])
 
 ## LTE: per-wave alpha across the 12 binary event items.
-## LDI: per-wave alpha across the 12 binary event items.
-lte_alpha <- sapply(lte_waves, function(items) {
-  cronbach_alpha(mh[, intersect(items, names(mh)), with = FALSE])
-})
-ldi_alpha <- sapply(ldi_waves, function(items) {
-  cronbach_alpha(mh[, intersect(items, names(mh)), with = FALSE])
-})
+## LDI: per-wave alpha across the 12 ordinal difficulty items (0..2).
+lte_alpha <- sapply(lte_waves, function(items) 
+ldi_alpha <- sapply(ldi_waves, function(items) 
 
 internal_consistency <- data.table(
-  Scale = c(
-    "Childhoodtrauma_total", "CT_emotional_abuse",
-    "CT_physical_abuse", "CT_sexual_abuse",
-    "CT_emotional_neglect", "CT_physical_neglect",
-    "Loneliness", "SPF_IL_social_support",
-    names(lte_alpha), names(ldi_alpha),
-    "Neuroticism_NEO_PI_R_48item",
-    "Extraversion_NEO_FFI_11item",
-    "Conscientiousness_NEO_FFI_12item"),
-  n_items = c(
-    25, 5, 5, 5, 5, 5, 6, 9,
-    rep(12, length(lte_alpha)),
-    rep(12, length(ldi_alpha)),
-  alpha = c(
-    ctq_alpha_total, ctq_alpha_ea, ctq_alpha_pa,
-    ctq_alpha_sa, ctq_alpha_en, ctq_alpha_pn,
-    ll_alpha, ss_alpha, unname(lte_alpha),
-    unname(ldi_alpha), rep(NA_real_, 3)),
-  source = c(
-    rep("Item data in this extraction",
-        8 + length(lte_alpha) + length(ldi_alpha)),
+  Scale = c("Childhoodtrauma_total", "CT_emotional_abuse", "CT_physical_abuse", "CT_sexual_abuse",
+    "CT_emotional_neglect", "CT_physical_neglect", "Loneliness", "SPF_IL_social_support",
+    "Neuroticism_NEO_FFI_12item", "Extraversion_NEO_FFI_12item", "Conscientiousness_NEO_FFI_12item"),
+  n_items = c(25, 5, 5, 5, 5, 5, 6, 9,
+    rep(12, length(lte_alpha)),  # LTE: 12 events per wave
+    rep(12, length(ldi_alpha)),  # LDI: 12 ordinal domains per wave
+    12, 12, 12),                 # NEO-FFI: N, E and C
+  alpha = c(ctq_alpha_total, ctq_alpha_ea, ctq_alpha_pa, ctq_alpha_sa, ctq_alpha_en, ctq_alpha_pn, ll_alpha, ss_alpha, unname(lte_alpha),
+unname(ldi_alpha), rep(NA_real_, 3)), source = c(rep("Item data in this extraction", 8 + length(lte_alpha) + length(ldi_alpha)),
     rep("Not estimated from item data", 3)))
  
-
 dir.create(OUT_TABLES, showWarnings = FALSE, recursive = TRUE)
 save_table(internal_consistency, "table_S7e_internal_consistency")
 
