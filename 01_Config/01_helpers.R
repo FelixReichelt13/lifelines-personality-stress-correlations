@@ -41,7 +41,7 @@ vp_row <- function(vp) {
 
 
 # save_table() / save_figure()
-# Tables → TSV in OUT_TABLES; figures → PNG + PDF at 300 dpi.
+# Tables → TSV in OUT_TABLES; figures → PNG at 300 dpi and vector PDF.
 
 save_table <- function(df, name) {
   out <- file.path(OUT_TABLES, paste0(name, ".tsv"))
@@ -57,9 +57,8 @@ ggsave(file.path(OUT_FIGURES, paste0(name, ".pdf")),
   invisible(NULL)
 }
 
-
 # ct_dichotomous_moderate()
-# Binary CT for liability / RRR (script 06). Present = 1 if any CTQ-SF subscale meets
+# Binary CT for liability / RRR (script 06; publication Tables S13–S14). Present = 1 if any CTQ-SF subscale meets
 # moderate/severe cut-off (Bernstein et al., 2003): EA>=12, PA>=9, SA>=7, EN>=14, PN>=9.
 # Coded 0 only when all five subscales observed and none hit threshold; else NA.
 # Continuous Childhoodtrauma total stays as-is for main ACE models (03-05).
