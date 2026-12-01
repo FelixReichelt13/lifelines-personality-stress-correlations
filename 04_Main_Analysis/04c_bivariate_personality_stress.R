@@ -18,8 +18,8 @@
 #### Support, Stressful Life Events, Life Difficulties). 3 x 5 = 15
 #### models in total. The genetic (rg), shared-environmental (rc) and
 #### unique-environmental (re) correlations feed **Figure 3** (left
-#### panels) and **Suppl. Table S14**. The A/C/E decomposition of r_P
-#### feeds the right panels of Figure 3 and **Suppl. Table S16**.
+#### panels) and **Suppl. Table S18**. The A/C/E decomposition of r_P
+#### feeds the right panels of Figure 3 and **Suppl. Table S20**.
 ####
 #### How ASReml-R is used here
 #### -------------------------
@@ -73,10 +73,10 @@
 ####                        seeking may also increase exposure).
 ####
 #### Inputs    : data/data_prepared.Rdata (from script 02).
-#### Outputs   : output/tables/table_S14_bivariate_personality_stress.tsv
-####             output/tables/table_S16_decomp_personality_stress.tsv
+#### Outputs   : output/tables/table_S18_bivariate_personality_stress.tsv
+####             output/tables/table_S20_decomp_personality_stress.tsv
 ####
-#### Related outputs: Figure 3; Tables S14 (correlations) + S16 (decomposition).
+#### Related outputs: Figure 3; Tables S18 (correlations) + S20 (decomposition).
 ####
 #### Pitfalls
 #### --------
@@ -104,32 +104,24 @@
 
 library(asreml)        # commercial; called inside `fit_biv()`
 library(data.table)    # `fit_biv()` uses `data.table` internally
-
-
 load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline`, `baseline_int`, `family_data`
 
 traits <- intersect(PERSONALITY_PHENOTYPES, names(baseline))
 stress <- intersect(STRESS_PHENOTYPES,       names(baseline))
-
-pairs  <- expand.grid(Personality = traits, Stress = stress,
-                      stringsAsFactors = FALSE)   # all 3 x 5 = 15 personality x stress combinations
-
+pairs  <- expand.grid(Personality = traits, Stress = stress, stringsAsFactors = FALSE)   # all 3 x 5 = 15 personality x stress combinations
 
 ## Step 1 — Reuse the bivariate function from script 04b ----------------
 ##
 ## Run `04b_bivariate_stress_stress.R` first in the same R session so
 ## that the function `fit_biv()` is in your global environment.
 
-
 ## Step 2 — Loop over the 15 personality x stress combinations --------
-
+##
 results <- lapply(seq_len(nrow(pairs)), function(i) {
-  message("Bivariate (personality x stress): ",
-          pairs$Personality[i], " x ", pairs$Stress[i])
+  message("Bivariate (personality x stress): ", pairs$Personality[i], " x ", pairs$Stress[i])
   out <- fit_biv(baseline, pairs$Personality[i], pairs$Stress[i])
   names(out)[1:2] <- c("Personality", "Stress")
-  out
-})
+  out})
 results <- do.call(rbind, results)
 
 ## Per-component significance flags (Bonferroni over 75 tests; primary).
@@ -137,40 +129,27 @@ results$rg_sig_bonf <- results$p_rg < BONFERRONI_ALPHA
 results$rc_sig_bonf <- results$p_rc < BONFERRONI_ALPHA
 results$re_sig_bonf <- results$p_re < BONFERRONI_ALPHA
 
-## Table S14: correlations, 95 % CIs, and per-component 1-df LRTs.
-save_table(results[, c("Personality", "Stress", "N",
-                       "rp", "rp_SE", "rp_CI_lo", "rp_CI_hi",
-                       "rg", "rg_SE", "rg_CI_lo", "rg_CI_hi", "LR_rg", "df_rg", "p_rg",
-                       "rc", "rc_SE", "rc_CI_lo", "rc_CI_hi", "LR_rc", "df_rc", "p_rc",
-                       "re", "re_SE", "re_CI_lo", "re_CI_hi", "LR_re", "df_re", "p_re")],
-           "table_S14_bivariate_personality_stress")
+## Table S18: correlations, 95 % CIs, and per-component 1-df LRTs.
+save_table(results[, c("Personality", "Stress", "N", "rp", "rp_SE", "rp_CI_lo", "rp_CI_hi",
+                       "rg", "rg_SE", "rg_CI_lo", "rg_CI_hi", "LR_rg", "df_rg", "p_rg", "rc", "rc_SE", "rc_CI_lo", "rc_CI_hi", "LR_rc", "df_rc", "p_rc",
+                       "re", "re_SE", "re_CI_lo", "re_CI_hi", "LR_re", "df_re", "p_re")], "table_S18_bivariate_personality_stress")
 
-## Table S14c: per-component model comparison (full fit vs each
+## Table S19: per-component model comparison (full fit vs each
 ## single-covariance-dropped sub-model).
-save_table(results[, c("Personality", "Stress", "N",
-                       "logLik_full", "AIC_full", "BIC_full",
-                       "logLik_noG", "AIC_noG", "BIC_noG", "LR_rg", "p_rg",
-                       "logLik_noC", "AIC_noC", "BIC_noC", "LR_rc", "p_rc",
-                       "logLik_noE", "AIC_noE", "BIC_noE", "LR_re", "p_re")],
-           "table_S14c_personality_stress_model_comparison")
+save_table(results[, c("Personality", "Stress", "N", "logLik_full", "AIC_full", "BIC_full",
+                       "logLik_noG", "AIC_noG", "BIC_noG", "LR_rg", "p_rg", "logLik_noC", "AIC_noC", "BIC_noC", "LR_rc", "p_rc",
+                       "logLik_noE", "AIC_noE", "BIC_noE", "LR_re", "p_re")], "aux_personality_stress_model_comparison_wide")
 
-## Table S16: A/C/E decomposition + unstable flag.
-save_table(results[, c("Personality", "Stress", "N", "rp",
-                       "A_pcor", "A_pcor_SE",
-                       "C_pcor", "C_pcor_SE",
-                       "E_pcor", "E_pcor_SE",
-                       "prop_A", "prop_C", "prop_E",
-                       "decomp_unstable")],
-           "table_S16_decomp_personality_stress")
+## Table S20: A/C/E decomposition + unstable flag.
+save_table(results[, c("Personality", "Stress", "N", "rp", "A_pcor", "A_pcor_SE", "C_pcor", "C_pcor_SE", "E_pcor", "E_pcor_SE",
+                       "prop_A", "prop_C", "prop_E", "decomp_unstable")], "table_S20_decomp_personality_stress")
 
-## INTERNAL audit file: every column including sig flags.
+# Table S19 uses the same fitted models, arranged as four rows per pair.
+save_table(bivariate_model_rows(results, "Personality", "Stress"), "table_S19_personality_stress_model_comparison")
 save_table(results, "table_S14S16_bivariate_personality_stress_full_INTERNAL")
 
 
 ## Step 3 -- sessionInfo ------------------------------------------------
-
-writeLines(capture.output(sessionInfo()),
-           file.path(OUT_TABLES, "sessionInfo_bivariate_personality_stress.txt"))
-
-message("Step 05 complete. ", nrow(results),
-        " personality x stress bivariate models fitted; Tables S14, S14c, S16 (+ INTERNAL) written.")
+##
+writeLines(capture.output(sessionInfo()), file.path(OUT_TABLES, "sessionInfo_bivariate_personality_stress.txt"))
+message("Step 05 complete. ", nrow(results), " personality x stress bivariate models fitted; Tables S14, S14c, S16 (+ INTERNAL) written.")
