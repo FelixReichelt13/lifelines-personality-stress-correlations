@@ -1,47 +1,70 @@
 # Data folder
 
-This folder is intentionally empty in the public repository. The Lifelines
-Cohort Study consent does not allow individual-level data to be shared in a
-public archive. Bona-fide researchers can apply for access via the Lifelines
-Research Office (<https://www.lifelines.nl/researcher>), after which the
-dataset can be opened inside the Lifelines secure HPC environment.
+Individual-level Lifelines data are not included in the public repository.
+Approved access can be requested via https://www.lifelines.nl/researcher.
 
-## Files expected by the analysis scripts
+## Input files
 
-The scripts expect the following files at the paths configured in `01_Config/01_setup.R`:
+Relatives_with_project_id_M_and_F supplies the pedigree object of the same
+name. Its first column is participant ID; the parental columns are FatherID
+and MotherID. HouseID_Final_with_project_id supplies the household object;
+its first column is ID and fourth column FamID, with HouseID1 available.
 
-| File | Used by | Description |
-|---|---|---|
-| `Relatives_with_project_id_M_and_F` | 02 | Pedigree (PSEUDOIDEXT, FatherID, MotherID). |
-| `HouseID_Final_with_project_id`     | 02, 04 – 05 | Household identifier — models the shared environment (*c*). |
-| `data_for_baseline.Rdata`           | 02, 03 | Baseline phenotype table with CTQ-SF, Loneliness, SPF-IL, LTE / LDI sum scores (the output of `02a_score_construction.R` or an equivalent earlier extraction). |
-| `data_for_baseline_transformed.Rdata` | 05 | Same table after rank-based inverse normal transformation (Suppl. Table S10). |
-| `adult_personality_OUTPUT.csv`      | 02 | Lifelines NEO release. The three analytic columns are: Neuroticism = NEO-PI-R 48-item six-facet domain sum (range 48 – 240); Extraversion = NEO-FFI domain SUM3 (11 items administered, rescaled to a 12 – 60 analytic scale via the Lifelines `(SUM2/NVALID) × 12` rule); Conscientiousness = NEO-FFI domain SUM3 (12 items, range 12 – 60). All three personality variables are z-standardised before variance decomposition. See the Lifelines NEO wiki for full scoring details. |
-| `phenotypes_lifelines.Rdata`        | 02 (optional) | Output of `02a_score_construction.R`. Skip 02a if this file is already present. |
+The file data_for_baseline.Rdata supplies an object data_for_baseline with
+PSEUDOIDEXT, AGE, GENDER and any additional linkage or FDR variables. The
+live liability branch needs an FDR flag named fdr_ct, FDR_CT or
+fdr_childhoodtrauma. GENDER uses 1 = male and 2 = female. Optional AGE_2B provides follow-up age for CTQ and loneliness descriptives.
+The supplied AGE_c_1A, AGE_c_1B, AGE_c_1C and AGE_c_2A columns provide
+wave-specific centred ages for the per-wave ACE models in 05b.
 
-## Raw item-level files (used only by `02a_score_construction.R`)
+The file phenotypes_lifelines.Rdata supplies the scored questionnaire
+object phenotypes_lifelines from 02a: ID, Childhoodtrauma, five CTQ subscale
+sums, Loneliness, ss_total, Lack_of_social_support and all four LTE/LDI
+wave sums. Script 02 attaches these scores to the baseline demographics.
+This score file is required by the current preparation script. Run 02a
+to build it, or supply the equivalent precomputed phenotypes_lifelines.Rdata.
 
-If you want to re-run the item-level cleaning from scratch, the following raw
-Lifelines distributions are needed under `data/raw/`:
+The file adult_personality_OUTPUT.csv supplies PSEUDOIDEXT, Neuroticism,
+Extraversion and Conscientiousness. Each personality domain uses 12 NEO-FFI
+items and the 12–60 metric in this replication. The logbook records the
+historical instrument note separately.
 
-| File | Contents |
-|---|---|
-| `CTQ_items.csv` | 28 CTQ-SF items per participant (`ctq_*_adu_q_01` … `_28`). |
-| `Loneliness_items.csv` | 6 De Jong Gierveld items (`loneliness_*_adu_q_01` … `_06`). |
-| `SocialSupport_items.csv` | 9 SPF-IL items (`spfil_socsup_adu_q_01` … `_09`). |
-| `Mental_Health_items.csv` | 12 BRUGHA + 12 GLLM items per assessment wave. |
+No separate transformed baseline input is required. Script 05 creates the
+INT columns and saves data_int_prepared.rds for the distribution figures.
 
-## Public item-level documentation (Lifelines Wiki)
+## Raw questionnaire files for 02a
 
-Every item code is documented (with original wording, response options, and
-per-wave administration schedule) on the **Lifelines Wiki**:
+Place the following files under data/raw:
 
-| Instrument | Wiki page |
-|---|---|
-| Childhood Trauma Questionnaire (CTQ-SF) | <https://wiki.lifelines.nl/doku.php?id=childhood_trauma_ctq> |
-| De Jong Gierveld Loneliness Scale | <https://wiki.lifelines.nl/doku.php?id=loneliness_ls> |
-| SPF-IL Social Production Function Instrument | <https://wiki.lifelines.nl/doku.php?id=social_functioning_spf-il> |
-| List of Threatening Experiences (LTE, Brugha) | <https://wiki.lifelines.nl/doku.php?id=stress_lte> |
-| Long-term Difficulties Inventory (LDI) | <https://wiki.lifelines.nl/doku.php?id=stress_ldi> |
-| NEO Personality Inventory (overview) | <https://wiki.lifelines.nl/doku.php?id=personality_neo> |
-| NEO sum-score documentation (SUM1 / SUM2 / SUM3) | <https://wiki.lifelines.nl/doku.php?id=personality_sum_scores_neo> |
+- CTQ_items.csv: PROJECT_PSEUDO_ID and the 28 CTQ item columns named in 02a.
+- Loneliness_items.csv: PROJECT_PSEUDO_ID and the six named loneliness items.
+- SocialSupport_items.csv: PROJECT_PSEUDO_ID and spfil_socsup_adu_q_01 through _09.
+- Mental_Health_items.csv: PROJECT_PSEUDO_ID, 12 BRUGHA items and 12 GLLM items per selected wave.
+
+The scoring script uses its documented wave suffixes and produces
+LTE_Baseline, LTE_Followup_1B, LTE_Followup_1C, LTE_Second_Assess and the
+corresponding LDI columns. Map the extraction to these documented names.
+
+## Public item documentation
+
+- CTQ: https://wiki.lifelines.nl/doku.php?id=childhood_trauma_ctq
+- Loneliness: https://wiki.lifelines.nl/doku.php?id=loneliness_ls
+- SPF-IL: https://wiki.lifelines.nl/doku.php?id=social_functioning_spf-il
+- LTE: https://wiki.lifelines.nl/doku.php?id=stress_lte
+- LDI: https://wiki.lifelines.nl/doku.php?id=stress_ldi
+- NEO: https://wiki.lifelines.nl/doku.php?id=personality_neo
+- NEO sums: https://wiki.lifelines.nl/doku.php?id=personality_sum_scores_neo
+
+## Childhood-trauma liability inputs
+
+The published Bos et al. (2025) implementation is available at
+https://doi.org/10.17605/OSF.IO/7RCVT. Its FUNCTIONS file defines
+calculate_f2se(); the public replacement implements the same point and SE
+equations. The regression uses population and relative-conditional predicted
+prevalences and their SEs, with age, sex and the number of phenotyped relatives
+as covariates. Map the required count input to count_ct_data. The supplied
+Example_prep_RRR_for_Felix.R illustrates how to count phenotyped relatives.
+S13 is written before reading those additional RRR inputs. A pooled FDR
+result is auxiliary until first-degree, sibling, parent and offspring inputs
+have each been reconstructed for all four S14 rows. The exact older
+calculate_h2se() file is distinct from this verified published successor.
