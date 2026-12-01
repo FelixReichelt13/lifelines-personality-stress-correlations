@@ -199,8 +199,6 @@ personality[, PSEUDOIDEXT := as.character(PSEUDOIDEXT)]
 # Restore model grouping factors after the questionnaire/personality joins.
     baseline <- to_factor(baseline, c("PSEUDOIDEXT", "FatherID", "MotherID", "GENDER", "HouseID1"))
 # Script 05 creates INT columns from this final, fully aligned raw frame.
-    baseline_int <- copy(baseline)
-    save(baseline, baseline_int, family_data,
-         file = file.path(DATA_DIR, "data_prepared.Rdata"))
-        message("Step 01 complete. N(baseline) = ", nrow(baseline),
-
+       baseline_int <- copy(baseline)
+    save(baseline, baseline_int, family_data, file = file.path(DATA_DIR, "data_prepared.Rdata"))
+    message("Preparation complete. N(baseline) = ", nrow(baseline), " | N(raw copy) = ", nrow(baseline_int))
