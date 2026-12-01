@@ -14,7 +14,7 @@
 #### 65-74, 75+). Writes one tidy file with the mean, SD, median, IQR,
 #### min, max and N per bracket per phenotype. Used in:
 ####
-####   - Supplementary Figure S3 (age-trend plots; rendered in
+####   - Supplementary Figures S3–S16 (age-trend plots; rendered in
 ####     07b_figures_supplementary.R)
 ####   - Results section 3.1 ("phenotype values are largely stable
 ####     across the adult age range").
@@ -23,8 +23,7 @@
 ####
 #### Inputs    : data/data_prepared.Rdata (from script 02).
 #### Outputs   : output/tables/table_S7_age_bracket_descriptives.tsv
-####
-#### Related outputs: Table S7d; Figure S2.
+#### Related outputs: Auxiliary descriptives; Figures S3–S16.
 ####
 #### Pitfalls
 #### --------
