@@ -110,9 +110,9 @@
     uni_int$Domain <- c("Stress exposures", "Personality traits")[
       1L + as.integer(uni_int$Phenotype %in% PERSONALITY_PHENOTYPES)]
     uni_long <- pivot_longer(uni_int, c("h2", "c2", "e2"),names_to = "Component", values_to = "Proportion")
-    fig_S20 <- ggplot(uni_long, aes(Phenotype, Proportion, fill = Component)) +  geom_col() + geom_text(aes(label = sprintf("%.1f%%", 100 * Proportion)),position = position_stack(vjust = .5), size = 3) 
-                + facet_grid(~ Domain, scales = "free_x", space = "free_x") + scale_y_continuous(labels = percent_format()) +  scale_fill_manual(values = ACE_COLOURS) 
-                + labs(title = "INT ACE components for all eight phenotypes", x = NULL, y = "Proportion") + theme_minimal() + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+    fig_S20 <- ggplot(uni_long, aes(Phenotype, Proportion, fill = Component)) +  geom_col() + geom_text(aes(label = sprintf("%.1f%%", 100 * Proportion)),position = position_stack(vjust = .5), size = 3) +
+                 facet_grid(~ Domain, scales = "free_x", space = "free_x") + scale_y_continuous(labels = percent_format()) +  scale_fill_manual(values = ACE_COLOURS) +
+                 labs(title = "INT ACE components for all eight phenotypes", x = NULL, y = "Proportion") + theme_minimal() + theme(axis.text.x = element_text(angle = 45, hjust = 1))
                 save_figure(fig_S20, "figure_S20_int_ace", 12, 7)
 
 ## S21: subscale distributions, configured thresholds and any-trauma status -----
@@ -120,12 +120,12 @@ ct_long <- rbindlist(lapply(seq_along(CTQ_SUBSCALE_COLS), function(j) {nm <- CTQ
     data.table(Phenotype = labels[[nm]], value = baseline[[nm]], Threshold = CTQ_MODERATE_THRESHOLDS[j])}))
     ct_long <- ct_long[!is.na(value)]
     cutoffs <- unique(ct_long[, .(Phenotype, Threshold)])
-    raw_ct <- ggplot(ct_long, aes(value)) + geom_histogram(binwidth = 1, fill = COR_COLOURS[["rp"]], colour = "white") + geom_vline(data = cutoffs, aes(xintercept = Threshold), linetype = "dotted") 
-      + facet_wrap(~ Phenotype, nrow = 1, scales = "free_y") + labs(title = "CTQ subscales and configured inclusive thresholds", x = "Subscale sum", y = "Count") + theme_minimal()
+    raw_ct <- ggplot(ct_long, aes(value)) + geom_histogram(binwidth = 1, fill = COR_COLOURS[["rp"]], colour = "white") + geom_vline(data = cutoffs, aes(xintercept = Threshold), linetype = "dotted") +
+       facet_wrap(~ Phenotype, nrow = 1, scales = "free_y") + labs(title = "CTQ subscales and configured inclusive thresholds", x = "Subscale sum", y = "Count") + theme_minimal()
     ct_long[, Above := value >= Threshold]
     ct_counts <- ct_long[, .N, by = .(Phenotype, Above)]
-    ct_count_plot <- ggplot(ct_counts, aes(Phenotype, N, fill = Above)) + geom_col() + geom_text(aes(label = N), position = position_stack(vjust = .5), size = 3) 
-      + labs(x = NULL, y = "Count", title = "Below versus at/above the configured threshold") + theme_minimal()
+    ct_count_plot <- ggplot(ct_counts, aes(Phenotype, N, fill = Above)) + geom_col() + geom_text(aes(label = N), position = position_stack(vjust = .5), size = 3) +
+       labs(x = NULL, y = "Count", title = "Below versus at/above the configured threshold") + theme_minimal()
     any_ct <- baseline[!is.na(CT_dichotomous), .N, by = CT_dichotomous]
     any_plot <- ggplot(any_ct, aes(x = "Any childhood trauma", y = N, fill = factor(CT_dichotomous))) + geom_col() + geom_text(aes(label = paste0(N, " (", round(100 * N / sum(N), 1), "%)")),
                              position = position_stack(vjust = .5), size = 3) + labs(x = NULL, y = "Count", fill = "Any trauma", title = "Any-subscale childhood-trauma status") + theme_minimal()
