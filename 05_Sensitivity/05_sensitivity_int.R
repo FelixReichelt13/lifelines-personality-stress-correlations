@@ -67,14 +67,14 @@
 ## this script only changes which columns are passed to those helpers.
     library(asreml)        # commercial; used by `fit_ace()` / `fit_biv()`
     library(data.table)    # `data.table` syntax used by the helpers
-    load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline_int` (already pre-INT-transformed by Lifelines)
+    load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides raw `baseline` and its aligned raw copy
 
 ## Step 1 — Apply inverse normal transformation (stress + personality)
 ## `inverse_normal()` is defined in `01_helpers.R`. Apply INT to RAW scores
 ## from `baseline` (not from `baseline_int`, which would double-INT stress).
 # Start from the same participants and covariates as the raw analysis.
     baseline_int <- copy(baseline)
-    for (p in c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES)) {if (p %in% names(baseline)) {baseline_int[[paste0(p, "_INT")]] <- inverse_normal(baseline[[p]])}}
+    for (p in c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES)) {baseline_int[[paste0(p, "_INT")]] <- inverse_normal(baseline[[p]])}
 # Keep the exact transformed values used by the fitted sensitivity models.
     saveRDS(baseline_int, file.path(DATA_DIR, "data_int_prepared.rds"))
     int_phenotypes <- c(paste0(STRESS_PHENOTYPES, "_INT"), paste0(PERSONALITY_PHENOTYPES, "_INT"))
