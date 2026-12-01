@@ -106,8 +106,8 @@
     library(data.table)    # `fit_biv()` uses `data.table` internally
     load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline`, `baseline_int`, `family_data`
     
-    traits <- intersect(PERSONALITY_PHENOTYPES, names(baseline))
-    stress <- intersect(STRESS_PHENOTYPES,       names(baseline))
+    traits <- PERSONALITY_PHENOTYPES
+    stress <- STRESS_PHENOTYPES
     pairs  <- expand.grid(Personality = traits, Stress = stress, stringsAsFactors = FALSE)   # all 3 x 5 = 15 personality x stress combinations
 
 ## Step 1 — Reuse the bivariate function from script 04b ----------------
