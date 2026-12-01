@@ -52,9 +52,14 @@
 
     library(ggplot2)      # all figure geoms / themes / scales
     library(patchwork)    # `plot_baseline / plot_int` vertical composition + `plot_layout()`
-    library(gtable)       # `gtable_add_cols()`, `gtable_add_grob()` to modify the ggplot grob
+    library(gtable)       # right-hand strip on Figure 3
+    library(grid)         # unit(), textGrob() and gpar()
+    library(scales)
+    library(dplyr)
+    library(tidyr)
 
 
+## -----------------------------------------------------------------------
 ## -----------------------------------------------------------------------
 ## 0. Results from the current fitted analysis
 ##
@@ -114,12 +119,12 @@ uni_long_raw <- ace_long(univariate_baseline, "Baseline (raw)")
     ace_labels <- c("h2" = expression(Genetic~(h^2)), "c2" = expression(Shared~(c^2)), "e2" = expression(Unique~(e^2)))
     
     ace_bar_plot <- function(d, title) {ggplot(d, aes(Phenotype, Contribution, fill = Variance_Component)) + geom_col() + geom_text(aes(label = sprintf("%.1f%%", 100 * Contribution)), 
-                  position = position_stack(vjust = 0.5), size = 4, fontface = "bold") + facet_grid(~ Domain, scales = "free_x", space = "free_x") 
-                  + scale_fill_manual(values = c("h2" = ACE_COLOURS[["h2"]], "c2" = ACE_COLOURS[["c2"]], "e2" = ACE_COLOURS[["e2"]]), labels = ace_labels, name = "Variance components:") +
+                  position = position_stack(vjust = 0.5), size = 4, fontface = "bold") + facet_grid(~ Domain, scales = "free_x", space = "free_x") +
+                   scale_fill_manual(values = c("h2" = ACE_COLOURS[["h2"]], "c2" = ACE_COLOURS[["c2"]], "e2" = ACE_COLOURS[["e2"]]), labels = ace_labels, name = "Variance components:") +
         scale_y_continuous(labels = percent_format(accuracy = 1)) + labs(x = NULL, y = "Contribution (%)", title = title, caption = "h2 = Va/Vp, c2 = Vc/Vp, e2 = Ve/Vp") +
         theme_minimal(base_size = 13) + theme(plot.title = element_text(hjust = 0.5, face = "bold"), plot.caption = element_text(hjust = 0.5, size = 8.5),axis.text.x = element_text(angle = 50, hjust = 1, size = 10.5),
               strip.text = element_text(face = "bold", size = 12.5), legend.position = "bottom")}
-    
+
     plot_baseline <- ace_bar_plot(uni_long_raw, "Baseline data")
     fig1 <- plot_baseline  # Figure 1 is the raw-scale result; INT is Figure S20.
     save_figure(fig1, "figure_1_univariate_ace", width = 12, height = 10)
@@ -170,14 +175,14 @@ uni_long_raw <- ace_long(univariate_baseline, "Baseline (raw)")
     
     fig2 <- ggplot() + geom_blank(data = grid_all, aes(x = factor("rp", levels = c("rp", "rg", "rc", "re")), y = 0)) +
       geom_col(data = ace_upper_full, aes(x = Estimate_Type, y = Value_plot, fill = Estimate_Type), width = 0.85, position = position_dodge(width = 0.85), na.rm = TRUE) +
-      geom_text(data = ace_upper_long, aes(x = Estimate_Type, y = Value_plot, label = paste0(round(Value_pct, 1), "%")), vjust = -0.3, size = 2.6, fontface = "bold") +
+          geom_text(data = ace_upper_long, aes(x = Estimate_Type, y = Value_plot, label = paste0(round(Value_pct, 1), "%")), vjust = -0.3, size = 2.6, fontface = "bold") +
       geom_text(data = ace_upper[, c("Row", "Col", "rp_lab")], aes(x = 2.5, y = 0.90, label = rp_lab), inherit.aes = FALSE, size = 3.2, fontface = "bold") +
       geom_col(data = lower_df, aes(x = Estimate_Type, y = Value_signed, fill = Estimate_Type), width = 0.85, position = position_dodge(width = 0.85)) +
-      geom_errorbar(data = lower_df, aes(x = Estimate_Type, ymin = pmax(-0.2, Value_signed - SE), ymax = pmin(1.0,  Value_signed + SE)), width = 0.2, linewidth = 0.4) +
+      geom_errorbar(data = lower_df, aes(x = Estimate_Type, ymin = Value_signed - SE, ymax = Value_signed + SE), width = 0.2, linewidth = 0.4) +
       geom_hline(data = unique(lower_df[, c("Row", "Col")]), aes(yintercept = 0), linetype = "dotted", colour = "red", linewidth = 0.4) +
       geom_text(data = lower_df, aes(x = Estimate_Type, y = Label_y, label = Label_text), size = 2.6, fontface = "bold") +
       facet_grid(Row ~ Col, scales = "fixed", switch = "y", drop = FALSE) + scale_x_discrete(limits = c("rp", "rg", "rc", "re"), drop = FALSE) +
-      scale_y_continuous( limits = c(-1.0, 1.2), breaks = c(-1.0, -0.5, 0.0, 0.5, 1.0), labels = number_format(accuracy = 0.1), name = "Correlation (lower triangle)",
+      scale_y_continuous(breaks = scales::breaks_pretty(n = 5), labels = number_format(accuracy = 0.1), name = "Correlation (lower triangle)",
         sec.axis = sec_axis( ~ . * 100, breaks = c(-20, 0, 50, 100), labels = number_format(accuracy = 1),
           name   = "Signed ACE contribution (%) (upper triangle)")) +
       scale_fill_manual(values = estimate_colors,breaks = c("rp", "rg", "rc", "re"), labels = c("Phenotypic (rp)", "Genetic (rg)","Shared env. (rc)", "Unique env. (re)")) +
@@ -246,11 +251,11 @@ uni_long_raw <- ace_long(univariate_baseline, "Baseline (raw)")
     bounds$Stress        <- factor(bounds$Stress,        levels = stress_levels)
     bounds$Estimate_Type <- factor(bounds$Estimate_Type, levels = c("rp", "rg", "rc", "re"))
     
-    nf <- function(z) {z <- ifelse(abs(z) < 1e-10, 0, z)
+      nf <- function(z) {z <- ifelse(abs(z) < 1e-10, 0, z)
       number_format(accuracy = 1, trim = TRUE)(z)}
     
-    p3 <- ggplot() + geom_point(data = bounds, aes(x = Estimate_Type, y = Y), alpha = 0, size = 0.001) 
-    +  geom_col(data = ace_plot, aes(x = Estimate_Type, y = Y, fill = Estimate_Type), width = 0.85,position = position_dodge(width = 0.85), na.rm = TRUE) +
+    p3 <- ggplot() + geom_point(data = bounds, aes(x = Estimate_Type, y = Y), alpha = 0, size = 0.001) +
+      geom_col(data = ace_plot, aes(x = Estimate_Type, y = Y, fill = Estimate_Type), width = 0.85,position = position_dodge(width = 0.85), na.rm = TRUE) +
       geom_text(data = ace_plot[!is.na(ace_plot$Y), ], aes(x = Estimate_Type, y = Y, label = paste0(round(Value_pct, 1), "%")), vjust = -0.3, size = 2.3, fontface = "bold") +
       geom_text(data = ace_plot[ace_plot$Estimate_Type == "re", ], aes(x = 2.5, y = 90, label = rp_lab), inherit.aes = FALSE, size = 3.0, fontface = "bold") +
       geom_col(data = corr_df, aes(x = Estimate_Type, y = Y, fill = Estimate_Type), width = 0.85, position = position_dodge(width = 0.85)) +
