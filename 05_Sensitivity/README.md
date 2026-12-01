@@ -1,6 +1,6 @@
 # 05_Sensitivity
 
-| Order | Script | Tables |
+| Order | Script | Output |
 |-------|--------|--------|
 | 1 | [`05_sensitivity_int.R`](05_sensitivity_int.R) | S11 |
 | 2 | [`05b_perwave_univariate.R`](05b_perwave_univariate.R) | S10 (per-wave) |
