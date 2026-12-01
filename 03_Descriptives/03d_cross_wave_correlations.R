@@ -40,10 +40,8 @@
 
 ## Required libraries -----------------------------------------------------
 ##
-## Loaded centrally by `01_setup.R`. This script does not call `lavaan`
-## directly: the factor loadings in Step 2 are EMBEDDED from a prior
-## `lavaan::sem()` run in `02_data_preparation.R` so the supplementary
-## table renders without re-fitting the model.
+## Correlations use prepared wave sums. Loadings are read from the saved
+## lavaan fits; the script does not refit either factor.
     library(data.table)   # for the `[, ..cols]` indexing pattern used in `wave_cor()`
 
 ## Step 1 -- Cross-wave correlations (Pearson + Spearman) -------------------
@@ -57,7 +55,7 @@
     ldi_waves <- c("LDI_Baseline", "LDI_Followup_1B", "LDI_Followup_1C", "LDI_Second_Assess")
     
     wave_cor <- function(dt, cols, method) {
-      m <- as.matrix(dt[, ..cols])
+        m <- as.matrix(dt[, ..cols])
       cor(m, use = "pairwise.complete.obs", method = method)}
     
     cross_wave <- rbind(data.frame(inventory = "LTE", method = "Pearson",
@@ -76,16 +74,15 @@
 
 ## Step 2 -- Factor loadings from the `lavaan` one-factor models ----------
 ##
-## Numbers below are the loadings printed by `lavaan` in the 2024
-## logbook (model converged in 34 iterations, ML estimator with FIML
-## for missing data; N_used = 146,523 of N_total = 153,195).
-    factor_loadings <- data.frame(
-      inventory   = rep(c("LTE", "LDI"), each = 4),
-      wave        = rep(c("Baseline", "Followup_1B", "Followup_1C", "Second_Assess"), 2),
-      loading     = c(1.000, 1.095, 1.116, 0.870,    # LTE
-                       1.000, 0.984, 1.022, 0.913),   # LDI
-      se          = c(NA,    0.011, 0.013, 0.011, NA,    0.010, 0.011, 0.010),
-      residual_var = c(1.373, 0.724, 0.708, 0.881, 1.452, 0.781, 0.770, 0.945),
-      stringsAsFactors = FALSE)
+## Current loadings, standard errors and residual variances come from the
+## fitted factors saved by 02_data_preparation.R.
+    # Export the current fitted factors saved by preparation, without refitting.
+    factor_loadings <- do.call(rbind, lapply(c("LTE", "LDI"), function(inv) {
+      trait <- c(LTE = "Stressful_life_events", LDI = "Life_difficulties")[[inv]]
+      fit <- readRDS(file.path(DATA_DIR, paste0(trait, "_CFA_fit.rds")))
+      pe <- lavaan::parameterEstimates(fit)
+      loadings <- pe[pe$op == "=~", ]
+      residual <- pe[pe$op == "~~" & pe$lhs == pe$rhs, ]
+      data.frame(inventory = inv, wave = loadings$rhs, loading = loadings$est, se = loadings$se, residual_var = residual$est[match(loadings$rhs, residual$lhs)])}))
     save_table(factor_loadings, "aux_lte_ldi_factor_loadings")
     message("Step 11 complete. Cross-wave correlations and factor", " loadings written to ", OUT_TABLES)
