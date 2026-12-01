@@ -25,15 +25,10 @@
 ####       - ACE vs AE  (tests C ; same 1df mixture);
 ####   * logLik / AIC / BIC per model (ACE / AE / CE; Suppl. Table S8c);
 ####
-#### NOTE: the joint ACE-vs-E test and the E-only model have been removed. 
-#### Under REML the E-only marginal likelihood is not comparable to 
-#### models with a different random-effects structure, and for
-#### Stressful Life Events (a low-variance LTE factor score) the
-#### E-only fit returned an invalid log-likelihood that exceeded its own
-#### nested AE/CE parents. The two single-parameter tests (A via ACE-vs-CE
-#### and C via ACE-vs-AE) each converge cleanly from the full ACE fit and
-#### are the sole basis for component inference. See Methods and the
-#### Table S8b footnote.
+#### The publication model comparison contains ACE, AE and CE. The E-only
+#### model and joint A+C test are outside this comparison. Nested REML fits
+#### can compare random structures when their fixed-effect design and
+#### parameterisation are the same; convergence still requires checking.
 ####   * the fixed-effect coefficients (age, age^2, sex; Suppl. Table S8d);
 ####   * the raw variance components (Suppl. Table S8e), with the
 ####     V-index annotated so the reader can cross-check the vpredict
@@ -117,8 +112,7 @@
 ## Primary univariate ACE on the raw (untransformed) scale — Figure 1 and
 ## Suppl. Table S8. Childhood trauma enters as the continuous CTQ-SF total
 ## score (same as other stress phenotypes). INT-scale sensitivity: script 04bc.
-phenotypes <- intersect(c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES),
-                        names(baseline))
+phenotypes <- c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES)
 
 ## Step 0 -- Boundary-corrected LRT p-values ----------------------------
 ##
@@ -132,12 +126,10 @@ phenotypes <- intersect(c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES),
 ##
 ## Because chi^2_0 places all mass at zero (LRT = 0 has p = 1 by
 ## construction), only the non-degenerate tail matters for the p-value.
-## The joint two-parameter (A + C) test against the E-only model has been
-## removed (see header): it relies on an E-only REML fit that is not
-## comparable across random-effects structures and misbehaves for
-## low-variance phenotypes such as Stressful Life Events.
+## The joint A+C test is outside the publication comparison. Models must
+## use the same fixed design, observations and compatible parameterisation.
 
-    p_bd_1df <- function(LR) 0.5 * (1 - pchisq(LR, df = 1))                                        # single boundary parameter
+    p_bd_1df <- function(LR) ifelse(LR <= 0, 1, 0.5 * pchisq(LR, df = 1, lower.tail = FALSE))  # boundary mixture; retain the upper tail
 
 ## Step 1 -- Univariate ACE, AE and CE for one phenotype ---------------
 ##
@@ -227,10 +219,6 @@ phenotypes <- intersect(c(STRESS_PHENOTYPES, PERSONALITY_PHENOTYPES),
   ## Boundary-corrected single-parameter LRTs.
   ##   LR_A  = 2*(LL_ACE - LL_CE)  ~ test H0: sigma_a^2 = 0     (1df boundary)
   ##   LR_C  = 2*(LL_ACE - LL_AE)  ~ test H0: sigma_c^2 = 0     (1df boundary)
-  ## The joint A+C test against an E-only model is intentionally not
-  ## computed (see header): the E-only REML fit is not comparable across
-  ## random-effects structures and returns an invalid log-likelihood for
-  ## low-variance phenotypes such as Stressful Life Events.
       ll <- function(model) as.numeric(summary(model)$loglik)
       LR_A  <- 2 * (ll(mACE) - ll(mCE))
       LR_C  <- 2 * (ll(mACE) - ll(mAE))
