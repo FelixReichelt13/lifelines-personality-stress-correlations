@@ -42,8 +42,8 @@ extensions for every stress × stress and personality × stress pair.
 Stress exposure (5 phenotypes, all from Lifelines questionnaires):
 
 1. **Childhood trauma** — CTQ-SF (Bernstein et al., 1998; 25 clinical items,
-   wave 2B). Sum score 25 – 125; dichotomised at the moderate Bernstein
-   cut-off (≥ 40) for the liability-threshold heritability in script 04bc.
+   wave 2B). Continuous sum score 25–125 in ACE analyses; the separate
+   binary indicator uses the configured any-subscale threshold rule.
 2. **List of Threatening Experiences (LTE)** — Brugha & Cragg (1990);
    12 binary events at four waves (1A, 1B, 1C, 2A). Combined across waves
    via a one-factor `lavaan` SEM with FIML.
@@ -55,17 +55,21 @@ Stress exposure (5 phenotypes, all from Lifelines questionnaires):
    well-being items (wave 1A). The raw score is reversed so that "higher
    value = more stress".
 
-Personality (3 traits from the Lifelines NEO release):
+Personality for this replication:
 
-6. **Neuroticism** — Personality scores were obtained from the Lifelines NEO-derived variables. 
-The SUM3 scoring procedure uses available item responses and mean imputation to express domain 
-scores on the standard scale metric. For NEO-FFI domains, this corresponds to a 12-item metric.
-7. **Extraversion** — NEO-FFI domain SUM3 (12 items; 12 – 60).
-8. **Conscientiousness** — NEO-FFI domain SUM3 (12 items; 12 – 60).
+6. **Neuroticism** — 12-item NEO-FFI domain score, range 12–60.
+7. **Extraversion** — 12-item NEO-FFI domain score, range 12–60.
+8. **Conscientiousness** — 12-item NEO-FFI domain score, range 12–60.
 
-All three personality variables are z-standardised before variance
-decomposition (scripts 03, 05) so the raw-scale asymmetry across traits
-does not affect estimates.
+The original Lifelines Neuroticism variable was derived from the 48-item
+NEO-PI-R domain, comprising six eight-item facets. This replication uses
+the 12-item NEO-FFI Neuroticism domain alongside 12-item Extraversion and
+Conscientiousness domains. The supplied supplement reports a correlation
+of r = .93 between the two Neuroticism versions (N = 45,096).
+
+The preparation imports the supplied personality scores. Historical
+manuscript estimates and newly calculated replication estimates should
+retain their own instrument and source-run descriptions.
 
 # The ACE model with `ASReml-R`
 
@@ -85,8 +89,8 @@ the shared-environment component.
 library(asreml)
 
 model <- asreml(
-  fixed   = phenotype ~ sex + age + I(age^2),
-  random  = ~ vm(PSEUDOIDEXT, Ainv) + HouseID,
+  fixed   = phenotype ~ GENDER + AGE_c + AGE_c2,
+  random  = ~ vm(PSEUDOIDEXT, Ainv) + idv(HouseID1),
   data    = baseline,
   na.action = na.method(x = "omit")
 )
@@ -101,18 +105,17 @@ unique_env   <- vpredict(model, e2 ~ V3 / (V1 + V2 + V3))   # residual
 **alphabetical by random-term name**, not the order written in the random
 formula.
 
-| Position | Variance component         | Interpretation |
-|----------|----------------------------|---------------------------|
-| `V1`     | `HouseID!HouseID.var`      | Shared household (*c²*) |
-| `V2`     | `vm(PSEUDOIDEXT, Ainv)!ped`| Additive genetic (*h²*) |
-| `V3`     | `units!R`                  | Residual / unique env (*e²*) |
+- V1: shared-household variance.
+- V2: additive-genetic variance.
+- V3: residual variance.
+
 
 Likelihood-ratio tests use `boundary = TRUE` to handle a variance fixed at
 zero (50 : 50 mixture of $\chi^2_0$ and $\chi^2_1$).
 
-## Bivariate (scripts 04, 05)
+## Bivariate (scripts 04b and 04c)
 
-The two-trait extension stacks the two phenotypes in long format and gives
+The two-trait extension uses wide-format cbind responses and gives
 the additive genetic, shared-household and residual covariance an
 unstructured 2 × 2 form (`us(trait)`). The four correlations of interest:
 
@@ -135,90 +138,92 @@ index and the correlation formula then estimates the wrong quantity.
 
 # Item-level scoring (script `02a_score_construction.R`)
 
-All stress measures use **mean-imputation when fewer than half of the
-items in a subscale are missing**, except LTE and LDI, where items code
-discrete events for which imputation is not theoretically defensible
-(complete-case scoring per wave). The CTQ-SF reverse-coded items
-(q2, q5, q7, q13, q19, q26, q28) are recoded `5↔1, 4↔2` before scoring.
-SPF-IL is sign-flipped so that higher values mean more stress.
+The scoring code permits at most two missing items in each five-item CTQ
+subscale, three missing items out of six for loneliness and four out of
+nine for social support. The current 25-item CTQ total permits at most
+12 missing items and uses the observed-item mean times 25. The CTQ
+reverse-keyed items (q2, q5, q7, q13, q19, q26, q28) are recoded first.
 
-Personality scoring follows the canonical Lifelines / UGLI rule
-`SUM3 = round((SUM2 / NVALID) × k)` with *k* = 8 for NEO-PI-R facet sums
-and *k* = 12 for NEO-FFI domain sums. For Extraversion this single formula
-serves two purposes at once: the systematically missing 12th NEO-FFI item
-is imputed to the participant's mean of the 11 administered items, and any
-further item-level missingness is mean-imputed by the same rule.
+LTE and LDI use complete-case per-wave sums of 12 items. LTE is binary;
+LDI ratings are recoded to 0–2, giving a per-wave range of 0–24.
+Raw social support is retained as ss_total, while Lack_of_social_support
+is max(ss_total, na.rm = TRUE) minus ss_total for the ACE analyses.
 
-Cronbach's α for every multi-item stress scale is computed in
-`02a_score_construction.R` Step 6 and written to
-`output/tables/table_S7e_internal_consistency.tsv` (Suppl. Table S7e).
-Published internal-consistency estimates from the Dutch NEO manuals 
-(Hoekstra et al., 2007) provide background information on the psychometric 
-properties of the instruments. Personality traits were assessed using 
-the 48-item NEO-PI-R Neuroticism scale and the 12-item NEO-FFI 
-Extraversion and Conscientiousness scales, as described in the Supplementary Methods.
+For replication NEO-FFI domain scores, the SUM3 convention is
+SUM3 = round((SUM2 / NVALID) × 12), under the scoring and missingness
+rules of the supplied release. Personality totals are imported.
+
+Cronbach's alpha is estimated in 02a for stress scales with item data and
+written to table_S7e_internal_consistency.tsv as an auxiliary output.
+Published Dutch NEO manual values (Hoekstra et al., 2007) are external
+reference information; reliability cannot be estimated from domain totals.
 
 # Cross-wave latent factors for LTE and LDI (script `02_data_preparation.R`)
 
 LTE and LDI are administered at four assessment waves (1A, 1B, 1C, 2A).
-Each pair of consecutive waves correlates around 0.4 – 0.6 (Suppl. Table
-S5). Rather than analysing each wave separately, we fit a one-factor
+Cross-wave correlations are exported as auxiliary diagnostics. We fit a one-factor
 congeneric CFA across waves with FIML missing-data handling in `lavaan`:
 
 ```{r lavaan-cfa, eval = FALSE}
 library(lavaan)
-model <- "F =~ LTE_1A + LTE_1B + LTE_1C + LTE_2A"
+model <- "F =~ LTE_Baseline + LTE_Followup_1B + LTE_Followup_1C + LTE_Second_Assess"
 fit   <- sem(model, data = baseline, missing = "fiml", estimator = "ML")
-baseline$LTE_latent <- as.numeric(predict(fit))
+baseline$Stressful_life_events <- as.numeric(predict(fit))
 ```
 
-Factor scores are then standardised to SD = 1 in script 04 so the variance
-components are interpretable on a unit-variance scale. Per-wave ACE
-estimates (Suppl. Table S9, script `05b_perwave_univariate.R`) confirm
-that any single wave has lower *h²* than the latent factor — exactly the
-expected attenuation due to wave-specific measurement error, and the
-practical justification for the latent-factor step.
+The public preparation extracts factor scores on the fitted scale and
+saves the CFA objects. Publication Table S10 compares four single-wave
+scores and the latent factor for each instrument. The per-wave replication
+uses the supplied wave-specific centred-age columns
+AGE_c_1A, AGE_c_1B, AGE_c_1C and AGE_c_2A.
 
 # Inverse-normal-transformation sensitivity (script `05_sensitivity_int.R`)
 
 ASReml assumes (multivariate) normality of the residuals. Childhood
 trauma, LTE, LDI and Loneliness are right-skewed, with some discrete
-spikes around mean-imputed integer values. We refit every univariate and
-bivariate model with the rank-based inverse-normal transform
+spikes around mean-imputed values. The replication refits all eight
+univariate traits and ten stress–stress bivariate pairs with the rank-based inverse-normal transform
 
 $$y_{\text{INT}} = \Phi^{-1}\!\bigl((\text{rank}(y) - 0.5) / n\bigr)$$
 
-and report the comparison in Suppl. Table S10 and Suppl. Figs S19 – S20.
-The qualitative pattern is unchanged.
+and reports univariate estimates in Table S11 and model comparisons in
+Table S12. Figure S19 shows five transformed stress distributions; Figure
+S20 shows INT ACE estimates for all eight traits. The additional bivariate
+INT output is auxiliary. Interpret the results from the actual fitted run.
 
 # Liability-scale heritability for dichotomous childhood trauma (script `06_rrr_liability_heritability.R`)
 
-For the dichotomous CT phenotype we additionally compute the
-liability-scale heritability from the first-degree-relative recurrence
-risk ratio (RRR), following the Wray & Gottesman (2012) liability-threshold
-framework. The pipeline:
+For dichotomous childhood trauma, the liability-threshold framework follows
+Wray and Gottesman (2012), with prior implementation by Martje Bos. The
+published Bos et al. (2025) code is archived at
+https://doi.org/10.17605/OSF.IO/7RCVT. Its calculate_f2se() function supplies
+the variance-adjusted estimator and a prevalence-SE based uncertainty
+calculation. The replacement in script 06 follows those equations and uses
+population and relative-conditional predicted prevalences and their SEs.
+The RRR regression includes the number of relatives with observed phenotype
+data, as well as sex, age and age squared. This count must be supplied as
+count_ct_data. Example_prep_RRR_for_Felix.R shows the availability counting.
 
-1. Estimate prevalence *K* in the unrelated sample.
-2. For every proband-relative pair, compute the relative-conditional
-   prevalence *λ*; the RRR is $\lambda / K$.
-3. Map RRR back to a liability-scale *h²* using the bivariate-normal
-   threshold model (Wray & Gottesman, 2012, Eq. 1; Bos et al., 2025).
-4. Standard errors are clustered at the family level using the
-   `sandwich` package (cluster-robust score CIs).
+The older uploaded driver calls calculate_h2se() from a different historical
+functions file. The archived published successor is verified; equivalence
+to that exact older file still requires the historical source or outputs.
+The pooled FDR result does not itself reproduce the four relative-type
+rows in publication S14. The CTQ strict/inclusive threshold convention
+also needs to agree with the production counts.
 
-Subscale heritability (Suppl. Table S12b, script
-`06b_ct_subscale_heritability.R`) is reported at both the moderate
-Bernstein cut-off (`≥ 40`) and a low cut-off (`≥ 30`) so the reader can
-judge the cut-off sensitivity.
+The archived source calls the liability-scale quantity familiality. It
+does not separately identify additive genetic and shared environmental
+contributions. Interpret the manuscript's heritability terminology under
+that assumption. Extra embedded CT subscale summaries in 06b are auxiliary;
+the current supplement has no separately captioned S12b.
 
 # Multiple-testing policy
 
 The primary analyses use two separate Bonferroni families.
 
-| Family | Number of tests | Significance threshold |
-|---|---:|---:|
-| Univariate variance components | 8 phenotypes x 2 components = 16 | 0.05 / 16 = 0.003125 |
-| Bivariate cross-trait covariances | 25 pairs x 3 components = 75 | 0.05 / 75 = 0.0006667 |
+- Univariate: 8 phenotypes × 2 components = 16 tests; alpha = .05/16.
+- Bivariate: 25 pairs × 3 covariance tests = 75 tests; alpha = .05/75.
+
 
 Univariate tests compare ACE with CE for the additive genetic variance
 and ACE with AE for the shared-household variance. A single variance
@@ -254,8 +259,7 @@ candidate mechanisms but do not claim to distinguish among them.
 # References (key citations)
 
 - Bernstein, D. P. et al. (1998, 2003). Childhood Trauma Questionnaire.
-- Bos, F. M. et al. (2025). Familial coaggregation of functional and
-  internalising disorders in Lifelines. *Psychological Medicine* 55.
+- Bos, M. et al. (2025). Familial coaggregation and shared familiality of functional and internalizing disorders in the Lifelines cohort. *Psychological Medicine, 55*, e126. https://doi.org/10.1017/S003329172500100X
 - Brugha, T. S. & Cragg, D. (1990). The List of Threatening Experiences.
 - Butler, D. G. et al. (2023). *ASReml-R Reference Manual* (Version 4.2).
 - Costa, P. T. & McCrae, R. R. (1992). NEO-PI-R Professional Manual.
@@ -269,5 +273,5 @@ candidate mechanisms but do not claim to distinguish among them.
 - Thombs, B. D. et al. (2009). CTQ-SF psychometric properties.
 - Triatin, R. D. et al. (2023). Lifelines ACE methodology.
 - Visscher, P. M. et al. (2014). Heritability of complex traits.
-- Wray, N. R. & Gottesman, I. I. (2012). Liability-threshold heritability.
+- Wray, N. R., & Gottesman, I. I. (2012). Using summary data from the Danish National Registers to estimate heritabilities for schizophrenia, bipolar disorder, and major depressive disorder. *Frontiers in Genetics, 3*, Article 118. https://doi.org/10.3389/fgene.2012.00118
 - Yengo, L. et al. (2018). Genetic-correlation grids.
