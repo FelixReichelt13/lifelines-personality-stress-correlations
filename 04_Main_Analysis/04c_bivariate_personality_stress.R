@@ -117,12 +117,12 @@
 
 ## Step 2 — Loop over the 15 personality x stress combinations --------
 ##
-results <- lapply(seq_len(nrow(pairs)), function(i) {
-      message("Bivariate (personality x stress): ", pairs$Personality[i], " x ", pairs$Stress[i])
-      out <- fit_biv(baseline, pairs$Personality[i], pairs$Stress[i])
-      names(out)[1:2] <- c("Personality", "Stress")
-      out})
-    results <- do.call(rbind, results)
+    results <- lapply(seq_len(nrow(pairs)), function(i) {
+          message("Bivariate (personality x stress): ", pairs$Personality[i], " x ", pairs$Stress[i])
+          out <- fit_biv(baseline, pairs$Personality[i], pairs$Stress[i])
+          names(out)[1:2] <- c("Personality", "Stress")
+          out})
+        results <- do.call(rbind, results)
 
 ## Per-component significance flags (Bonferroni over 75 tests; primary).
     results$rg_sig_bonf <- results$p_rg < BONFERRONI_ALPHA
