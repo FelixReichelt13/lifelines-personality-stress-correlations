@@ -284,12 +284,15 @@ ss_alpha        <- cronbach_alpha(ss[, ..ss_items])
 
 ## LTE: per-wave alpha across the 12 binary event items.
 ## LDI: per-wave alpha across the 12 ordinal difficulty items (0..2).
-lte_alpha <- sapply(lte_waves, function(items) 
-ldi_alpha <- sapply(ldi_waves, function(items) 
+lte_alpha <- sapply(lte_waves, function(items) {
+  cronbach_alpha(mh[, items, with = FALSE])})
+ldi_alpha <- sapply(ldi_waves, function(items) {
+  cronbach_alpha(mh[, items, with = FALSE])})
 
 internal_consistency <- data.table(
   Scale = c("Childhoodtrauma_total", "CT_emotional_abuse", "CT_physical_abuse", "CT_sexual_abuse",
     "CT_emotional_neglect", "CT_physical_neglect", "Loneliness", "SPF_IL_social_support",
+    names(lte_alpha), names(ldi_alpha),
     "Neuroticism_NEO_FFI_12item", "Extraversion_NEO_FFI_12item", "Conscientiousness_NEO_FFI_12item"),
   n_items = c(25, 5, 5, 5, 5, 5, 6, 9,
     rep(12, length(lte_alpha)),  # LTE: 12 events per wave
