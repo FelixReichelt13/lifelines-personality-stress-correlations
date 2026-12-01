@@ -52,7 +52,8 @@
     "Loneliness",              # De Jong Gierveld Loneliness Scale
     "Lack_of_social_support",  # reversed SPF-IL
     "Stressful_life_events",   # LTE latent factor across waves
-    "Life_difficulties"        # LDI latent factor across waves)
+    "Life_difficulties"        # LDI latent factor across waves
+  )
   
   PERSONALITY_PHENOTYPES <- c("Neuroticism", "Extraversion", "Conscientiousness")
 
