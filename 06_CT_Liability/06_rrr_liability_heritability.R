@@ -57,13 +57,19 @@
 #### of internalising disorders. The liability-threshold conversion
 #### is discussed by Wray & Gottesman (2012, Frontiers in Genetics).
 ####
-#### Implementation note
-#### -------------------
-#### The Wray-Gottesman liability-threshold conversion is implemented
-#### here using `marginaleffects::avg_predictions()` for the RRR step
-#### with cluster-robust standard errors (clustered at the family
-#### level) via `sandwich::vcovCL()`. Subscale-level liability h² at
-#### subscale-specific Bernstein thresholds is in `06b_ct_subscale_heritability.R`.
+#### Provenance and implementation
+#### -----------------------------
+#### Prior code was supplied by Martje Bos, adapted from Naomi Wray.
+#### The published Bos et al. (2025) scripts are archived at
+#### https://doi.org/10.17605/OSF.IO/7RCVT. The public function
+#### calculate_f2se() uses Wray Appendix A4 and a prevalence-SE based
+#### uncertainty calculation. The implementation below follows those
+#### equations, using both population and relative-conditional model
+#### prevalences and their SEs. It does not transform RRR CI endpoints.
+#### The RRR model also adjusts for the number of phenotyped relatives.
+#### For replication, map that required input to count_ct_data.
+#### Full production S14 additionally needs sibling/parent/offspring
+#### indicators and corresponding phenotype-availability counts.
 ####
 #### CT coding  : Same rule as script 02 — at least one subscale >= its
 ####              moderate threshold (ea >= 12, pa >= 9, sa >= 7, en >= 14,
@@ -100,16 +106,30 @@
     load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline` with the `CT_dichotomous` column added by script 02
     
 
+## Childhood-trauma prevalence: publication Table S13
+# Table S13: all five subscales and any trauma, each with its own denominator.
+# Use the full prepared baseline, not only the subset with an observed FDR flag.
+    ct_prev <- copy(baseline[, c("GENDER", CTQ_SUBSCALE_COLS, "CT_dichotomous"), with = FALSE])
+    for (j in seq_along(CTQ_SUBSCALE_COLS)) {  nm <- CTQ_SUBSCALE_COLS[j]
+      ct_prev[, (nm) := as.integer(get(nm) >= CTQ_MODERATE_THRESHOLDS[j])]}
+    ct_labels <- c(ea_sum = "Emotional abuse", pa_sum = "Physical abuse", sa_sum = "Sexual abuse", en_sum = "Emotional neglect", pn_sum = "Physical neglect", CT_dichotomous = "Any childhood trauma")
+    groups <- list(Overall = seq_len(nrow(ct_prev)), Male = which(ct_prev$GENDER == "1"), Female = which(ct_prev$GENDER == "2"))
+    prev_table <- rbindlist(lapply(names(groups), function(g) {rbindlist(lapply(names(ct_labels), function(nm) {x <- ct_prev[[nm]][groups[[g]]]
+        total <- sum(!is.na(x))
+        data.table(Group = g, Phenotype = ct_labels[[nm]], Below_threshold = sum(x == 0, na.rm = TRUE), Above_threshold = sum(x == 1, na.rm = TRUE), Total = total, Prevalence_pct = 100 * sum(x == 1, na.rm = TRUE) / total)}))}))
+    save_table(prev_table, "table_S13_ct_dichotomization_prevalence")
+
 ## Step 1 — Find the FDR indicator column ------------------------------
 ##
-    fdr_col <- intersect(c("fdr_ct", "FDR_CT", "fdr_childhoodtrauma"), names(baseline))[1]                          # auto-detect column name across data versions
-    d <- baseline[!is.na(CT_dichotomous) & !is.na(get(fdr_col))]                                                    # analytic sample: both CT status and FDR flag observed
+    fdr_col <- intersect(c("fdr_ct", "FDR_CT", "fdr_childhoodtrauma"), names(baseline))[1]                                                          # auto-detect column name across data versions
+    stopifnot(!is.na(fdr_col))  # an FDR flag is a required scientific input
+    d <- baseline[complete.cases(baseline[, c("CT_dichotomous", fdr_col, "AGE_c", "AGE_c2", "GENDER", "FamID", "count_ct_data"), with = FALSE])]    # analytic sample: both CT status and FDR flag observed
     
 
 ## Step 2 — Prevalences in the population and in FDRs of cases --------
 ##
 ## We also compute K separately for males and females (Suppl. Table
-## S11). The manuscript reports K_male = 11.1 % and K_female = 16.3 %.
+## S13). The manuscript reports K_male = 11.1 % and K_female = 16.3 %.
     K       <- mean(d$CT_dichotomous)
     N       <- nrow(d)
     K_fdr   <- mean(d$CT_dichotomous[d[[fdr_col]] == 1])
@@ -123,27 +143,10 @@
     message(sprintf("Male prevalence   = %.4f  (N = %d)", K_male,   N_male))
     message(sprintf("Female prevalence = %.4f  (N = %d)", K_female, N_female))
 
-## Step 2b -- Write Suppl. Table S11 (prevalence by sex) -------------
-##
-# Table S13: all five subscales and any trauma, each with its own denominator.
-# Use the full prepared baseline, not only the subset with an observed FDR flag.
-    ct_prev <- copy(baseline[, c("GENDER", CTQ_SUBSCALE_COLS, "CT_dichotomous"), with = FALSE])
-    for (j in seq_along(CTQ_SUBSCALE_COLS)) {  nm <- CTQ_SUBSCALE_COLS[j]
-      ct_prev[, (nm) := as.integer(get(nm) >= CTQ_MODERATE_THRESHOLDS[j])]}
-    ct_labels <- c(ea_sum = "Emotional abuse", pa_sum = "Physical abuse", sa_sum = "Sexual abuse", en_sum = "Emotional neglect", pn_sum = "Physical neglect", CT_dichotomous = "Any childhood trauma")
-    groups <- list(Overall = seq_len(nrow(ct_prev)), Male = which(ct_prev$GENDER == "1"), Female = which(ct_prev$GENDER == "2"))
-    prev_table <- rbindlist(lapply(names(groups), function(g) {rbindlist(lapply(names(ct_labels), function(nm) {
-        x <- ct_prev[[nm]][groups[[g]]]
-        total <- sum(!is.na(x))
-        data.table(Group = g, Phenotype = ct_labels[[nm]], Below_threshold = sum(x == 0, na.rm = TRUE), Above_threshold = sum(x == 1, na.rm = TRUE), Total = total, Prevalence_pct = 100 * sum(x == 1, na.rm = TRUE) / total)}))}))
-    save_table(prev_table, "table_S13_ct_dichotomization_prevalence")
-
 ## Step 3 — RRR from logistic regression with cluster-robust SEs ------
 ##
-    fml   <- as.formula(paste0("CT_dichotomous ~ ", fdr_col,
-                               " + AGE_c + AGE_c2 + GENDER"))         # CT (0/1) ~ FDR (0/1) + age + age^2 + sex
+    fml   <- as.formula(paste0("CT_dichotomous ~ ", fdr_col, " + AGE_c + AGE_c2 + GENDER + count_ct_data")) # CT (0/1) ~ FDR (0/1) + age + age^2 + sex
     model <- glm(fml, data = d, family = binomial())                  # logistic regression on the dichotomous outcome
-    
     denom <- avg_predictions(model,type = "response",                 # response-scale prediction = P(CT = 1 | covariates)
       vcov = vcovCL(model, cluster = d$FamID)                         # cluster-robust covariance: relatives share families
     )                                                                 # `denom`: average P(CT = 1) in the full sample
