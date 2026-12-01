@@ -100,7 +100,7 @@
                    data = baseline)
       lr     <- anova(m_red, m_full)                                            # F test for the sex term, conditional on age
       data.frame(Phenotype = p, coef_sex  = coef(m_full)[grep("GENDER", names(coef(m_full)))[1]],  # sex coefficient (in original phenotype units)
-                 p_value   = lr[2, "Pr(>F)"])})
+                p_value   = lr[2, "Pr(>F)"])})
     sex_diff <- do.call(rbind, sex_diff)
     save_table(sex_diff, "aux_sex_differences_age_adjusted")
-    message("Step 02 complete. Table 1 and S7a/S7b written to ", OUT_TABLES)
+    message("Step 02 complete. Table 1 and S7 written to ", OUT_TABLES)
