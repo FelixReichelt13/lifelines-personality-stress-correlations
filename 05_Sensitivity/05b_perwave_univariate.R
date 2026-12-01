@@ -79,7 +79,7 @@
 ## Step 1 -- Define the eight (instrument, wave) cells ---------------------
 ##
     perwave_phenotypes <- data.frame(Inventory = c(rep("LTE", 4), rep("LDI", 4)), Wave = rep(c("Baseline_1A", "Followup_1B", "Followup_1C", "Second_Assess_2A"), 2),
-      Column    = c("LTE_Baseline_1A", "LTE_Followup_1B", "LTE_Followup_1C", "LTE_Second_Assess_2A", "LDI_Baseline_1A", "LDI_Followup_1B", "LDI_Followup_1C", "LDI_Second_Assess_2A"),
+      Column    = c("LTE_Baseline", "LTE_Followup_1B", "LTE_Followup_1C", "LTE_Second_Assess", "LDI_Baseline", "LDI_Followup_1B", "LDI_Followup_1C", "LDI_Second_Assess"),
       Age_col   = c("AGE_c_1A", "AGE_c_1B", "AGE_c_1C", "AGE_c_2A", "AGE_c_1A", "AGE_c_1B", "AGE_c_1C", "AGE_c_2A"), stringsAsFactors = FALSE)
 
 ## Step 2 -- Fit ACE per (instrument, wave) cell ---------------------------
@@ -89,7 +89,7 @@
       d[, PHENO := get(column)]                               # response column for this wave
       d[, AGE_c  := get(age_col)]                             # wave-specific centred age (AGE_c_1A, AGE_c_1B, ...)
       d[, AGE_c2 := AGE_c^2]                                  # quadratic age term, recomputed per wave
-      d <- d[!is.na(PHENO) & !is.na(AGE_c)]                   # drop rows where the wave wasn't observed or age is missing
+      d <- d[complete.cases(d[, .(PHENO, GENDER, AGE_c, AGE_c2, PSEUDOIDEXT, HouseID1)])]  # rows used by this model
     
       ped <- unique(family_data[, .(PSEUDOIDEXT, FatherID, MotherID)])
       ped[, c("PSEUDOIDEXT", "FatherID", "MotherID") := lapply(.SD, as.character), .SDcols = c("PSEUDOIDEXT", "FatherID", "MotherID")]
