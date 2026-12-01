@@ -129,4 +129,4 @@
 ## Step 5 -- sessionInfo ---------------------------------------------
 ##
     writeLines(capture.output(sessionInfo()), file.path(OUT_TABLES, "sessionInfo_int.txt"))
-    message("Step 05 complete. INT tables (S10/S10b/c: ", length(int_phenotypes), " phenotypes; S10d: stress bivariate) written.")
+    message("Step 05 complete. INT tables (S11/S11b/c: ", length(int_phenotypes), " phenotypes; auxiliary stress bivariate) written.")
