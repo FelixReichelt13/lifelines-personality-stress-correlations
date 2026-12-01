@@ -50,20 +50,24 @@ Eight phenotypes were analysed using Lifelines pedigree data from adult particip
 
 | Phenotype | Instrument | Scale in primary analysis |
 |-----------|------------|---------------------------|
-| `Childhoodtrauma` | CTQ-SF total (25 clinical items) | Continuous (raw) |
-| `Loneliness` | De Jong Gierveld Loneliness Scale (6 items) | Continuous (raw) |
-| `Lack_of_social_support` | SPF-IL social well-being (9 items, reversed) | Continuous (raw) |
-| `Stressful_life_events` | LTE latent factor across waves | Continuous (SD = 1 after prep) |
-| `Life_difficulties` | LDI latent factor across waves | Continuous (SD = 1 after prep) |
-| `Neuroticism` | NEO-PI-R six-facet domain sum | z-scored (Lifelines extract) |
-| `Extraversion` | NEO-FFI domain SUM3 | z-scored (Lifelines extract) |
-| `Conscientiousness` | NEO-FFI domain SUM3 | z-scored (Lifelines extract) |
+| `Childhoodtrauma` | CTQ-SF total, 25 clinical items (Bernstein et al., 2003; Thombs et al., 2009) | Continuous (raw) |
+| `Loneliness` | Six-item loneliness scale (de Jong Gierveld & van Tilburg, 2006) | Continuous (raw) |
+| `Lack_of_social_support` | SPF-IL social well-being, nine items (Nieboer et al., 2005) | Continuous (raw) |
+| `Stressful_life_events` | LTE latent factor across waves (Brugha & Cragg, 1990; Rosmalen et al., 2012) | Continuous (fitted factor-score scale) |
+| `Life_difficulties` | LDI latent factor across waves (Rosmalen et al., 2012) | Continuous (fitted factor-score scale) |
+| `Neuroticism` | NEO-FFI domain score, 12-item metric | Supplied score, range 12–60 |
+| `Extraversion` | NEO-FFI domain SUM3, 12-item metric | Supplied score, range 12–60 |
+| `Conscientiousness` | NEO-FFI domain SUM3, 12-item metric | Supplied score, range 12–60 |
 
-Item-level scoring, exclusions, and the cross-wave latent-factor step for LTE and LDI are documented in [`docs/Lifelines_Logbook.Rmd`](docs/Lifelines_Logbook.Rmd).
+This public replication uses 12 LDI items per selected wave and a 12-item NEO-FFI metric for each personality domain. The original manuscript instrument description is retained in the logbook. Item-level scoring, exclusions, and the cross-wave latent-factor step for LTE and LDI are documented in [`docs/Lifelines_Logbook.Rmd`](docs/Lifelines_Logbook.Rmd).
+
+The personality framework and Dutch instruments are described by Costa and McCrae (1992) and Hoekstra et al. (2007).
 
 ## ACE models with ASReml-R
 
 Univariate and bivariate ACE models were fitted using ASReml-R. The main analyses are implemented in 04_Main_Analysis/04_univariate_heritability.R, 04_Main_Analysis/04b_bivariate_stress_stress.R, and 04_Main_Analysis/04c_bivariate_personality_stress.R. Inverse-normal sensitivity analyses are implemented in 05_Sensitivity/05_sensitivity_int.R. All models adjust for sex, age, and age squared. Additive genetic covariance is modelled using pedigree relatedness, while shared household effects are estimated using household identifiers derived from reported co-residence and postal-code matching among participating relatives. These identifiers may also capture broader residential or contextual similarities. Full model specification and variance-component definitions are in the script headers and the logbook.
+
+Model implementation follows the ASReml-R manual (Butler et al., 2023). The primary multiplicity families follow Ani et al. (2026); boundary variance tests use the stated mixture reference distribution (Self & Liang, 1987).
 
 ### Univariate (script 04)
 
@@ -106,11 +110,11 @@ Each pairing contributes three Bonferroni-tested correlations (*r*<sub>g</sub>, 
 
 | Transformation | Script | Notes |
 |----------------|--------|-------|
-| Rank-based inverse normal (stress phenotypes) | `05_sensitivity_int.R` | Sensitivity only; primary ACE uses raw scale |
+| Rank-based inverse normal (all eight traits) | `05_sensitivity_int.R` | Sensitivity only; primary ACE uses raw scale |
 | SPF-IL sign flip → `Lack_of_social_support` | `02a_score_construction.R` | Higher = less support |
-| LTE / LDI latent factors (FIML) | `02_data_preparation.R` | Cross-wave one-factor SEM; factor scores scaled to SD = 1 |
+| LTE / LDI latent factors (FIML) | `02_data_preparation.R` | Cross-wave one-factor SEM; factor scores retained on the fitted scale |
 | CT dichotomisation (liability) | `02_data_preparation.R` | Subscale Bernstein thresholds; continuous total used in ACE |
-| Personality z-scores | Lifelines NEO release | Consumed as-is in scripts 7–9 |
+| Personality domain scores | Supplied NEO-FFI input | Imported as supplied; no additional z-transformation in preparation |
 
 Non-standard scoring conventions (CTQ mean imputation when ≤ 2 items missing per subscale; LTE/LDI complete-case per wave; NEO `_SUM3` rescaling) are documented in [`docs/Lifelines_Logbook.Rmd`](docs/Lifelines_Logbook.Rmd) and [OPEN_SCIENCE_STATEMENT.md](OPEN_SCIENCE_STATEMENT.md).
 
@@ -125,7 +129,7 @@ Non-standard scoring conventions (CTQ mean imputation when ≤ 2 items missing p
 | Inverse normal transformation | base R (`qnorm`, `rank`) |
 | Figures | `ggplot2`, `patchwork`, `scales` |
 
-`asreml-R` is required for scripts 7–11; obtain an academic licence from [vsni.co.uk/software/asreml-r](https://vsni.co.uk/software/asreml-r/).
+`asreml-R` is required by 04, 04b, 04c, 05 and 05b; obtain an academic licence from [vsni.co.uk/software/asreml-r](https://vsni.co.uk/software/asreml-r/).
 
 ## Manuscript output map
 
@@ -135,24 +139,42 @@ Non-standard scoring conventions (CTQ mean imputation when ≤ 2 items missing p
 | **Figure 1** | 04, 07 | `table_S8_*`; `output/figures/figure_1_univariate_ace.*` |
 | **Figure 2** | 04b, 07 | `table_S15_*`, `table_S17_*`; `figure_2_stress_stress.*` |
 | **Figure 3** | 04c, 07 | `table_S18_*`, `table_S20_*`; `figure_3_personality_stress.*` |
-| **Suppl. S5–S6** | 03d | `table_S5_lte_ldi_cross_wave_correlations.tsv`, `table_S6_lte_ldi_factor_loadings.tsv` |
-| **Suppl. S7a–S7b** | 03 | `table_S7a_descriptives_by_sex.tsv`, `table_S7b_sex_differences_age_adjusted.tsv` |
-| **Suppl. S7c** | 03b | `table_S7c_sex_differences_anova.tsv` |
-| **Suppl. S7d** | 03c | `table_S7d_age_bracket_descriptives.tsv` |
-| **Suppl. S8–S8e** | 04 | `table_S8_univariate_ace_full.tsv`, `table_S8b`–`S8e` |
-| **Suppl. S9** | 04a | `table_S9_univariate_model_comparison_long.tsv` |
-| **Suppl. S11–S11e, S12** | 05, 04a | `table_S11_int_*`; `table_S12_int_model_comparison_long.tsv` |
-| **Suppl. S13–S14** | 06 | `table_S13_ct_dichotomization_prevalence.tsv`, `table_S14_ct_rrr_liability_h2.tsv` |
-| **Suppl. S12b** | 06b | `table_S12b_ct_subscale_heritability.tsv` (exploratory) |
-| **Suppl. S15–S17** | 04b | `table_S15_bivariate_stress_stress.tsv`, `S16`, `S17` |
-| **Suppl. S18–S20** | 04c | `table_S18_bivariate_personality_stress.tsv`, `S19`, `S20` |
-| **Suppl. Figs S3–S21** | 15 | `output/figures/` (see header of `07b_figures_supplementary.R`) |
-| **Audit tables** | 10 | `table_audit_*.tsv`, `audit_summary.txt` (repo only) |
+| **Suppl. Tables S1–S6** | Supplementary document | Measurement waves and questionnaire items; no cross-wave correlation table numbers |
+| **Suppl. Table S7** | 03 | `table_S7_descriptives_by_sex.tsv` (all wave/latent rows, median/IQR and ANOVA) |
+| **Suppl. Table S8** | 04 | `table_S8_univariate_ace_full.tsv`; S8b–S8e files are supporting exports |
+| **Suppl. Table S9** | 04a | `table_S9_univariate_model_comparison_long.tsv` |
+| **Suppl. Table S10** | 05b | `table_S10_perwave_lte_ldi_variance.tsv` (eight wave rows and two latent rows) |
+| **Suppl. Table S11** | 05 | `table_S11_int_univariate_ace.tsv` |
+| **Suppl. Table S12** | 04a after 05 | `table_S12_int_model_comparison_long.tsv` |
+| **Suppl. Table S13** | 06 | `table_S13_ct_dichotomization_prevalence.tsv` |
+| **Suppl. Table S14** | Original CT liability pipeline | Four relative-type RRR/liability rows; full production comparison still requires the relative-type linkage/count inputs |
+| **Suppl. Tables S15–S17** | 04b | Correlations, nested comparisons and signed decomposition |
+| **Suppl. Tables S18–S20** | 04c | Correlations, nested comparisons and signed decomposition |
+| **Suppl. Figures S1–S21** | 07b | `output/figures/`; full numbering in the script header |
+| **Auxiliary outputs** | 03b, 03c, 03d, 06b and audit | Historical summaries, age diagnostics, cross-wave diagnostics and internal checks; no publication S12b |
+| **Audit tables** | 04d | `table_audit_*.tsv`, `audit_summary.txt` |
 | **Logbook** | n/a | [`docs/Lifelines_Logbook.Rmd`](docs/Lifelines_Logbook.Rmd) |
+
+## Run order
+
+From the repository root, source `01_Config/01_setup.R`, then 02a, 02, 03,
+04, 04b, 04c, 05, 04a, 05b and 04d. Run 07 and 07b after their required
+outputs exist. Scripts 03b/03c/03d and the CT branch are separate diagnostics
+or supplementary tasks. Keep 04 and 04b functions in the same R session
+when running 05. Per-wave models use the supplied wave-specific ages.
+
+The childhood-trauma method follows Wray and Gottesman (2012), with prior
+code supplied by Martje Bos (Bos et al., 2025). The published code archive
+has DOI [10.17605/OSF.IO/7RCVT](https://doi.org/10.17605/OSF.IO/7RCVT).
+The replacement uses its variance-adjusted point estimator, prevalence-based
+SE and phenotyped-relative-count covariate. Supply the count as
+`count_ct_data`. Reproducing all four S14 rows additionally requires the
+relative-specific indicators and counts. The current pooled FDR output
+remains auxiliary until that production comparison is complete.
 
 ## Data availability
 
-Individual-level Lifelines data cannot be shared because of the participant consent. Bona-fide researchers can apply for access to the same extraction via the Lifelines Research Office (<https://www.lifelines.nl/researcher>); the analytic dataset can then be opened inside the Lifelines secure HPC environment using the scripts in this repository. See [`data/README.md`](data/README.md) for the list of files the scripts expect.
+Individual-level Lifelines data cannot be shared because of the participant consent. Bona-fide researchers can apply for access to the same extraction via the Lifelines Research Office (<https://www.lifelines.nl/researcher>); data access is then provided within an approved Lifelines research environment using the scripts in this repository. See [`data/README.md`](data/README.md) for the list of files the scripts expect.
 
 ## Open Science
 
@@ -160,16 +182,46 @@ The analysis scripts and methodological documentation are publicly available in 
 
 ## Affiliation
 
-This study uses data from the [Lifelines Cohort Study](https://www.lifelines.nl), a multidisciplinary research project on health and health-related behaviours in a large representative sample of the population of the north of the Netherlands.
+This study uses data from the [Lifelines Cohort Study](https://www.lifelines.nl) (Sijtsma et al., 2022), a multidisciplinary research project on health and health-related behaviours in a large representative sample of the population of the north of the Netherlands.
 
 This work was carried out in the context of the [Stress in Action](https://stress-in-action.nl) consortium (NWO Gravitation programme), which studies daily-life stress and its impact on mental and cardiometabolic health.
 
 ## Citation
 
-> Reichelt, F., Wang, R., Triatin, R. D., Bos, M., Kavousi, M., de Geus, E. J. C., Snieder, H. *Familial Correlation between Personality and Stress Exposure: Insights from the Multigenerational Lifelines Cohort Study.* European Journal of Personality (in revision).
+Reichelt, F., Wang, R., Triatin, R. D., Bos, M., Kavousi, M., de Geus, E. J. C., & Snieder, H. (2026). *Familial correlation between personality and stress exposure: Insights from the multigenerational Lifelines Cohort Study* [Manuscript in revision]. University Medical Center Groningen.
 
-> Reichelt, F. (2026). *lifelines-personality-stress-correlations*. GitHub: https://github.com/FelixReichelt13/lifelines-personality-stress-correlations
+Reichelt, F. (2026). *Lifelines personality and stress correlations* [Computer software]. GitHub. https://github.com/FelixReichelt13/lifelines-personality-stress-correlations
 
-See [CITATION.cff](CITATION.cff) for machine-readable metadata.
+The manuscript and archived software release do not yet have a verified DOI to add here. Update the software citation with the version and Zenodo DOI when the validated release is archived. See [CITATION.cff](CITATION.cff) for machine-readable metadata.
+
+## References
+
+Ani, A., Nolte, I. M., Vaez, A., & Snieder, H. (2026). Contribution of genetic and environmental factors to obesity indices and their overlap. *Diabetes, Obesity and Metabolism, 28*(4), 3344–3354. https://doi.org/10.1111/dom.70530
+
+Bernstein, D. P., Stein, J. A., Newcomb, M. D., Walker, E., Pogge, D., Ahluvalia, T., Stokes, J., Handelsman, L., Medrano, M., Desmond, D., & Zule, W. (2003). Development and validation of a brief screening version of the Childhood Trauma Questionnaire. *Child Abuse & Neglect, 27*(2), 169–190. https://doi.org/10.1016/S0145-2134(02)00541-0
+
+Bos, M., Monden, R., Wray, N. R., Zhou, Y., Kendler, K. S., Rosmalen, J. G. M., van Loo, H. M., & Snieder, H. (2025). Familial coaggregation and shared familiality of functional and internalizing disorders in the Lifelines cohort. *Psychological Medicine, 55*, Article e126. https://doi.org/10.1017/S003329172500100X
+
+Brugha, T. S., & Cragg, D. (1990). The List of Threatening Experiences: The reliability and validity of a brief life events questionnaire. *Acta Psychiatrica Scandinavica, 82*(1), 77–81. https://doi.org/10.1111/j.1600-0447.1990.tb01360.x
+
+Butler, D. G., Cullis, B. R., Gilmour, A. R., Gogel, B. J., & Thompson, R. (2023). *ASReml-R reference manual* (Version 4.2). VSN International. https://asreml.kb.vsni.co.uk/wp-content/uploads/sites/3/ASReml-R-Reference-Manual-4.2.pdf
+
+Costa, P. T., & McCrae, R. R. (1992). The five-factor model of personality and its relevance to personality disorders. *Journal of Personality Disorders, 6*(4), 343–359. https://doi.org/10.1521/pedi.1992.6.4.343
+
+de Jong Gierveld, J., & van Tilburg, T. G. (2006). A 6-item scale for overall, emotional, and social loneliness: Confirmatory tests on survey data. *Research on Aging, 28*(5), 582–598. https://doi.org/10.1177/0164027506289723
+
+Hoekstra, H., Ormel, J., & de Fruyt, F. (2007). *Handleiding NEO-PI-R en NEO-FFI persoonlijkheidsvragenlijsten*. Hogrefe.
+
+Nieboer, A. P., Lindenberg, S., Boomsma, A., & van Bruggen, A. C. (2005). Dimensions of well-being and their measurement: The SPF-IL scale. *Social Indicators Research, 73*(3), 313–353. https://doi.org/10.1007/s11205-004-0988-2
+
+Rosmalen, J. G. M., Bos, E. H., & de Jonge, P. (2012). Validation of the long-term difficulties inventory (LDI) and the list of threatening experiences (LTE) as measures of stress in epidemiological population-based cohort studies. *Psychological Medicine, 42*(12), 2599–2608. https://doi.org/10.1017/S0033291712000608
+
+Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. *Journal of the American Statistical Association, 82*(398), 605–610. https://doi.org/10.1080/01621459.1987.10478472
+
+Sijtsma, A., Rienks, J., van der Harst, P., Navis, G., Rosmalen, J. G. M., & Dotinga, A. (2022). Cohort profile update: Lifelines, a three-generation cohort study and biobank. *International Journal of Epidemiology, 51*(5), e295–e302. https://doi.org/10.1093/ije/dyab257
+
+Thombs, B. D., Bernstein, D. P., Lobbestael, J., & Arntz, A. (2009). A validation study of the Dutch Childhood Trauma Questionnaire–Short Form: Factor structure, reliability, and known-groups validity. *Child Abuse & Neglect, 33*(8), 518–523. https://doi.org/10.1016/j.chiabu.2009.03.001
+
+Wray, N. R., & Gottesman, I. I. (2012). Using summary data from the Danish National Registers to estimate heritabilities for schizophrenia, bipolar disorder, and major depressive disorder. *Frontiers in Genetics, 3*, Article 118. https://doi.org/10.3389/fgene.2012.00118
 
 **Contact:** Felix Reichelt, University Medical Center Groningen, f.reichelt@umcg.nl
