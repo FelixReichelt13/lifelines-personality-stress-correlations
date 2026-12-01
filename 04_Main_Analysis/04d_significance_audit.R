@@ -78,10 +78,10 @@
     uni <- read_tsv_safe("table_S8_univariate_ace_full_INTERNAL")
     
     if (!is.null(uni)) {
-      uni_audit <- uni %>%
+       uni_audit <- uni %>%
         mutate(h2_pct = round(h2 * 100, 1), c2_pct = round(c2 * 100, 1), e2_pct= round(e2 * 100, 1),
           h2_sig_bonf = p_A < BONF_UNI,      # additive genetic (ACE vs CE)
-          c2_sig_bonf = p_C < BONF_UNI       # shared household (ACE vs AE)) %>%
+          c2_sig_bonf = p_C < BONF_UNI) %>%  # shared household (ACE vs AE)
         select(Phenotype, N, h2_pct, h2_SE, c2_pct, c2_SE, e2_pct, e2_SE, p_A, p_C, h2_sig_bonf, c2_sig_bonf)
     
       write.table(uni_audit, file.path(OUT_TABLES, "table_audit_univariate.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
@@ -207,10 +207,8 @@
         "", "  Note: FDR is reported as sensitivity only.  The primary correction",
         "  is Bonferroni over all 75 per-component 1-df LRTs (α = .05/75).",
         "", sprintf("DECOMPOSITION WARNINGS: %d pairings flagged as unstable.", nrow(decomp_warn)),
-        "  (see table_audit_decomp_warnings.tsv)"
-            "==============================================================")
+        "  (see table_audit_decomp_warnings.tsv)",
+        "==============================================================")
         
       writeLines(summary_lines, file.path(OUT_TABLES, "audit_summary.txt"))
       message("Audit summary written to audit_summary.txt")}
-
-message("Step 12 complete. Internal audit files written to ", OUT_TABLES)
