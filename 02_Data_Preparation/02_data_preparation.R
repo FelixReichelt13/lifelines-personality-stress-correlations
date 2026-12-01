@@ -111,7 +111,8 @@ family_data <- merge(pedigree, household, by = "ID", all.x = TRUE)
       mean_age <- mean(out$AGE, na.rm = TRUE)
       out[, AGE_c  := AGE - mean_age]     # centred age, used as fixed effect
       out[, AGE_c2 := AGE_c^2]            # quadratic age, also fixed (captures non-linear age trends; Suppl. Table S7d)
-      to_factor(out, c("PSEUDOIDEXT", "FatherID", "MotherID", "GENDER", "HouseID1"))  # ASReml needs these as factors }
+      to_factor(out, c("PSEUDOIDEXT", "FatherID", "MotherID", "GENDER", "HouseID1"))  # ASReml needs these as factors 
+    }
 
     baseline     <- prepare(baseline)
     baseline_int <- prepare(baseline_int)
@@ -135,14 +136,11 @@ family_data <- merge(pedigree, household, by = "ID", all.x = TRUE)
 
 ## Step 4 — Attach personality (Neuroticism, Extraversion, Conscientiousness)
 ##
-    personality[, PSEUDOIDEXT := as.character(PSEUDOIDEXT)]
-    trait_cols   <- intersect(PERSONALITY_PHENOTYPES, names(personality))
-    baseline     <- merge(baseline,
-                          personality[, c("PSEUDOIDEXT", trait_cols), with = FALSE],
-                          by = "PSEUDOIDEXT", all.x = TRUE)
-    baseline_int <- merge(baseline_int,
-                          personality[, c("PSEUDOIDEXT", trait_cols), with = FALSE],
-                          by = "PSEUDOIDEXT", all.x = TRUE)
+personality[, PSEUDOIDEXT := as.character(PSEUDOIDEXT)]
+    trait_cols <- PERSONALITY_PHENOTYPES                             # Replace earlier domain totals before joining the selected replication scores.
+    baseline <- baseline[, setdiff(names(baseline), trait_cols), with = FALSE]
+    baseline_int <- baseline_int[, setdiff(names(baseline_int), trait_cols), with = FALSE]
+    baseline     <- merge(baseline, personality[, c("PSEUDOIDEXT", trait_cols), with = FALSE], by = "PSEUDOIDEXT", all.x = TRUE)
 
 
 ## Step 5 — Adult sample (Methods 2.1) ----------------------------------
@@ -178,25 +176,26 @@ family_data <- merge(pedigree, household, by = "ID", all.x = TRUE)
         stop(name, ": factor model did not converge")}
       scores <- as.numeric(lavaan::lavPredict(fit))  # fitted-scale factor scores; aligned below
       stopifnot(length(scores) == sum(usable))
-      dt[[name]] <- rep(NA_real_, nrow(dt))
+          dt[[name]] <- rep(NA_real_, nrow(dt))
       dt[[name]][usable] <- scores
       saveRDS(fit, file.path(DATA_DIR, paste0(name, "_CFA_fit.rds")))
-      baseline <- extract_factor(baseline, lte_waves, "Stressful_life_events")
+        dt}
+
+    baseline <- extract_factor(baseline, lte_waves, "Stressful_life_events")
       baseline <- extract_factor(baseline, ldi_waves, "Life_difficulties")
 
 
-## Step 7 — Dichotomous childhood trauma (used by script 04bc) ------------
+## Step 7 — Dichotomous childhood trauma (used by script 06) ------------
 ##
 ## CT coding: present when at least one subscale meets its moderate/severe
 ## threshold (Bernstein et al., 2003; see header). Coded 0 only when all
 ## five subscales are observed and none meets its threshold. This differs
 ## from the continuous `Childhoodtrauma` total used in primary ACE models
-## (03–05). Subscale-specific liability h² in `07b` uses the same per-
-## subscale thresholds, not total >= 40 applied to each subscale sum.
+## (04–05). Extra stored subscale summaries are auxiliary; their production
+## thresholds must be checked separately. No total-score cutoff is used here.
     baseline[, CT_dichotomous := ct_dichotomous_moderate(baseline)]
 
 ## Step 8 — Save the analysis dataset -----------------------------------
-
 # Restore model grouping factors after the questionnaire/personality joins.
     baseline <- to_factor(baseline, c("PSEUDOIDEXT", "FatherID", "MotherID", "GENDER", "HouseID1"))
 # Script 05 creates INT columns from this final, fully aligned raw frame.
