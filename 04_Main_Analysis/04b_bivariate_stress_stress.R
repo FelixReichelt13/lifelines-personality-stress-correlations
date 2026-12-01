@@ -159,7 +159,7 @@
     load(file.path(DATA_DIR, "data_prepared.Rdata"))   # provides `baseline`, `baseline_int`, `family_data`
 
 ## Primary bivariate ACE on the raw scale (continuous CTQ-SF total for CT).
-    stress <- intersect(STRESS_PHENOTYPES, names(baseline))
+    stress <- STRESS_PHENOTYPES
     pairs  <- as.data.frame(t(combn(stress, 2)), stringsAsFactors = FALSE)
     names(pairs) <- c("Var1", "Var2")
 
@@ -172,7 +172,8 @@
       d[, P1 := get(p1)]                                         # generic alias for trait 1
       d[, P2 := get(p2)]                                         # generic alias for trait 2
       ## Keep individuals with at least one of the two traits (see header).
-      d <- d[!(is.na(P1) & is.na(P2))]                           # drop rows missing BOTH; keep rows missing only one (bivariate FIML works)
+      d <- d[complete.cases(d[, .(GENDER, AGE_c, AGE_c2, PSEUDOIDEXT, HouseID1)]) &
+             !(is.na(P1) & is.na(P2))]  # required covariates; retain one observed response
 
   ## Wide-format bivariate model (one row per person, two response columns).
   ## ASReml's cbind() notation generates the 'trait' factor internally and
@@ -404,4 +405,4 @@ save_table(results[, c("Phenotype1", "Phenotype2", "N", "rp", "rp_SE", "rp_CI_lo
 ## Step 3 -- sessionInfo ------------------------------------------------
 ##
     writeLines(capture.output(sessionInfo()), file.path(OUT_TABLES, "sessionInfo_bivariate_stress_stress.txt"))
-    message("Step 04 complete. ", nrow(results), " bivariate ACE models fitted; Tables S13, S13c, S15 (+ INTERNAL) written.")
+    message("Step 04 complete. ", nrow(results), " bivariate ACE models fitted; Tables S15, S16, S17 (+ INTERNAL) written.")
