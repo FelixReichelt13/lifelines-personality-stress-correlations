@@ -34,12 +34,12 @@
 ####
 #### Inputs    : data/data_prepared.Rdata (from script 02). The script
 ####             expects the per-wave sum-score columns
-####               LTE_Baseline_1A, LTE_Followup_1B, LTE_Followup_1C,
-####               LTE_Second_Assess_2A,
-####               LDI_Baseline_1A, LDI_Followup_1B, LDI_Followup_1C,
-####               LDI_Second_Assess_2A
-####             produced by `02a_score_construction.R` (LDI uses items
-####             1-9 only -- items 10-12 were added in later waves).
+####               LTE_Baseline, LTE_Followup_1B, LTE_Followup_1C,
+####               LTE_Second_Assess,
+####               LDI_Baseline, LDI_Followup_1B, LDI_Followup_1C,
+####               LDI_Second_Assess
+####             produced by 02a. This replication uses all 12 LDI items.
+####             Wave-specific centred ages are supplied with the input.
 ####
 #### Outputs   : output/tables/table_S10_perwave_lte_ldi_variance.tsv
 ####
