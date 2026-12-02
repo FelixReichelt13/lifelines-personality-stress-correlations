@@ -53,8 +53,7 @@
 ## S3–S16: exact age bins, measurement-age mapping and summary type ------------
 ## Baseline measures use AGE. CTQ and loneliness prefer AGE_2B, where supplied;
 ## missing follow-up ages fall back to baseline age and should be documented.
-    age_2b <- if ("AGE_2B" %in% names(baseline)) baseline$AGE_2B else baseline$AGE
-    age_2b <- fcoalesce(age_2b, baseline$AGE)
+    age_summary <- as.data.table(read.delim(file.path(OUT_TABLES, "age_bracket_summaries.tsv")))
     age_cols <- c("Neuroticism", "Extraversion", "Conscientiousness", "ss_total", "Loneliness","LTE_Baseline", "LDI_Baseline", "Childhoodtrauma","ea_sum", "pa_sum", "sa_sum", "en_sum", "pn_sum", "CT_dichotomous")
     age_files <- c("neuroticism", "extraversion", "conscientiousness", "social_support", "loneliness","lte_baseline", "ldi_baseline", 
                    "childhood_trauma_total", "emotional_abuse","physical_abuse", "sexual_abuse", "emotional_neglect", "physical_neglect","any_childhood_trauma_prevalence")
