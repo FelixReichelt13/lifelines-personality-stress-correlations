@@ -53,9 +53,8 @@
 ####   recur). Expect h^2 ~ 5-15 % for the LTE waves and h^2 ~ 15-25 %
 ####   for the LDI waves, well below the latent-factor h^2 reported in
 ####   Table 2.
-#### * This replication uses the common baseline AGE_c and AGE_c2
-####   covariates. The public preparation does not create wave-specific
-####   ages. Use verified wave-age inputs for a wave-age-adjusted rerun.
+#### * Models use the supplied AGE_c_1A, AGE_c_1B, AGE_c_1C and AGE_c_2A
+####   columns. The quadratic age term is recalculated for each wave.
 #### * Wave 2A typically has the smallest analytic N. If the model fails
 ####   to converge for that wave, switch to AE (drop `idv(HouseID1)`) --
 ####   the household-level variance is usually tiny at 2A.
