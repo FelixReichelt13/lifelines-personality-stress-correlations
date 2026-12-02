@@ -58,20 +58,12 @@
     age_cols <- c("Neuroticism", "Extraversion", "Conscientiousness", "ss_total", "Loneliness","LTE_Baseline", "LDI_Baseline", "Childhoodtrauma","ea_sum", "pa_sum", "sa_sum", "en_sum", "pn_sum", "CT_dichotomous")
     age_files <- c("neuroticism", "extraversion", "conscientiousness", "social_support", "loneliness","lte_baseline", "ldi_baseline", 
                    "childhood_trauma_total", "emotional_abuse","physical_abuse", "sexual_abuse", "emotional_neglect", "physical_neglect","any_childhood_trauma_prevalence")
-    age_for <- setNames(rep(list(baseline$AGE), length(age_cols)), age_cols)
-    followup_traits <- c("Loneliness", "Childhoodtrauma", CTQ_SUBSCALE_COLS, "CT_dichotomous")
-    age_for[followup_traits] <- rep(list(age_2b), length(followup_traits))
-    age_breaks <- c(18, 25, 35, 45, 55, 65, 75, Inf)
     age_labels <- c("18–24", "25–34", "35–44", "45–54", "55–64", "65–74", "75+")
-    
-    age_summaries <- vector("list", length(age_cols))
+
     for (j in seq_along(age_cols)) {
       nm <- age_cols[j]
-      d <- data.table(value = baseline[[nm]], age = age_for[[nm]])
-      d[, age_bracket := cut(age, breaks = age_breaks, labels = age_labels, right = FALSE)]
-      s <- d[!is.na(value) & !is.na(age_bracket), .(N = .N, Mean = mean(value), SD = sd(value), Median = median(value), Q1 = unname(quantile(value, .25)), Q3 = unname(quantile(value, .75))), by = age_bracket]
-      s[, Phenotype := nm]
-      age_summaries[[j]] <- s
+      s <- copy(age_summary[Phenotype == nm])                                              # 03c uses ordinary hyphens in the saved bracket labels
+      s[, age_bracket := factor(gsub("-", "–", age_bracket), levels = age_labels)]
   
   ## S10 uses median/Q1/Q3. Other score panels use mean +/- SD.
       median_panel <- nm == "Childhoodtrauma"
