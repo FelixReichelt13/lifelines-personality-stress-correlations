@@ -55,16 +55,35 @@ corresponding LDI columns. Map the extraction to these documented names.
 - NEO: https://wiki.lifelines.nl/doku.php?id=personality_neo
 - NEO sums: https://wiki.lifelines.nl/doku.php?id=personality_sum_scores_neo
 
+## Public summary inputs
+
+Script 03b requires `data/sex_summary_verified.tsv` with columns variable,
+n_female, mean_female, sd_female, n_male, mean_male and sd_male.
+Export these from checked group summaries and identify the scale version.
+
+Script 06b requires `data/ct_subscale_results_verified.tsv`, exported from
+the checked CTQ subscale analyses. Retain the estimate, SE or CI, case count,
+sample size, cutoff and instrument labels needed to interpret each row.
+These are aggregate results rather than participant-level records.
+Include the verified files when retaining 03b and 06b in the public release.
+
 ## Childhood-trauma liability inputs
 
-The published Bos et al. (2025) implementation is available at
-https://doi.org/10.17605/OSF.IO/7RCVT. Its FUNCTIONS file defines
-calculate_f2se(); the public replacement implements the same point and SE
-equations. The regression uses population and relative-conditional predicted
-prevalences and their SEs, with age, sex and the number of phenotyped relatives
-as covariates. Map the required count input to count_ct_data. The supplied
-Example_prep_RRR_for_Felix.R illustrates how to count phenotyped relatives.
-S13 is written before reading those additional RRR inputs. A pooled FDR
-result is auxiliary until first-degree, sibling, parent and offspring inputs
-have each been reconstructed for all four S14 rows. The exact older
-calculate_h2se() file is distinct from this verified published successor.
+Provide the private file `data/ct_relative_inputs_verified.tsv` with columns
+`PSEUDOIDEXT`, `Relative_type`, `affected_relative` and `n_relatives_ct_data`.
+Each participant has one row for each of the four relative types:
+`All first-degree relatives`, `Siblings`, `Parents` and `Offspring`.
+
+`affected_relative` is 1 when an eligible relative has CT and 0 according
+to the observed-status definition of the production analysis. Unknown
+status remains missing. `n_relatives_ct_data` counts the eligible relatives
+with an observed CT phenotype, regardless of whether they are affected.
+Exclude self-links. Verify the sibling definition and use the original
+CTQ cutoff rule consistently for every relative type. These are private
+analysis inputs and must remain outside the public repository.
+
+The published Bos et al. (2025) code is archived at
+https://doi.org/10.17605/OSF.IO/7RCVT. Script 06 implements its point and SE
+equations with age, sex and the number of phenotyped relatives as covariates.
+It writes prevalence Table S13 before reading the relative inputs and
+then writes the four-row Table S14.
