@@ -22,8 +22,8 @@
 #### This script does *not* require ASReml-R.
 ####
 #### Inputs    : data/data_prepared.Rdata (from script 02).
-#### Outputs   : output/tables/table_S7_age_bracket_descriptives.tsv
-#### Related outputs: Auxiliary descriptives; Figures S3–S16.
+#### Outputs   : output/tables/age_bracket_summaries.tsv
+#### Related outputs: Figures S3 to S16, drawn by 07b.
 ####
 #### Pitfalls
 #### --------
